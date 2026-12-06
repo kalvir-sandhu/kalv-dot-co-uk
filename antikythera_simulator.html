@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antikythera Mechanism — Interactive Horological & Astronomical Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #0c0e11;
+      --bg-slate: #13171d;
+      --bronze-patina: #2a473e;
+      --bronze-warm: #9e7b43;
+      --gold-highlight: #e3c178;
+      --parchment: #e8dec8;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--parchment);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-greek {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.06em;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Museum Plaque & Bronze Bezel Styling */
+    .museum-panel {
+      background: linear-gradient(145deg, rgba(22, 27, 34, 0.94), rgba(13, 16, 21, 0.98));
+      border: 1px solid rgba(196, 154, 82, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(227, 193, 120, 0.12);
+    }
+
+    .bronze-btn {
+      background: linear-gradient(180deg, #28231a 0%, #1a1711 100%);
+      border: 1px solid rgba(196, 154, 82, 0.4);
+      color: #e3c178;
+      transition: all 0.18s ease;
+    }
+
+    .bronze-btn:hover {
+      background: linear-gradient(180deg, #3a3122 0%, #241f16 100%);
+      border-color: #e3c178;
+      box-shadow: 0 0 14px rgba(227, 193, 120, 0.22);
+    }
+
+    .bronze-btn:active {
+      transform: scale(0.97);
+    }
+
+    .bronze-btn.active {
+      background: linear-gradient(180deg, #7c5e2c 0%, #4d3918 100%);
+      border-color: #f3d692;
+      color: #fff8e7;
+      box-shadow: 0 0 18px rgba(227, 193, 120, 0.35);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(196, 154, 82, 0.2);
+      height: 5px;
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f3d692 20%, #9e7b43 90%);
+      border: 1px solid #1a1711;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(227, 193, 120, 0.5);
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0e11;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3d3424;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Museum Header -->
+  <header class="border-b border-amber-500/20 bg-[#101318]/90 backdrop-blur-md px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full border border-amber-400/50 bg-gradient-to-br from-emerald-900/70 via-amber-900/40 to-stone-900 flex items-center justify-center shadow-inner">
+        <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 1v2M12 21v2M1 12h2M21 12h2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M18.4 5.6l-1.4 1.4M5.6 18.4l-1.4 1.4" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-greek text-base sm:text-lg font-bold tracking-wider text-amber-200">
+            THE ANTIKYTHERA MECHANISM
+          </h1>
+          <span class="hidden md:inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-500/30">
+            c. 205–100 BCE • Bronze Analog Computer
+          </span>
+        </div>
+        <p class="text-xs text-stone-400 hidden sm:block">
+          Turn the side drive crank to advance the cosmos, lunar anomaly gears, 19-year Metonic calendar &amp; Saros eclipse spirals
+        </p>
+      </div>
+    </div>
+
+    <!-- View Mode Switcher -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Language Toggle: Greek vs English Inscriptions -->
+      <div class="flex items-center bg-black/50 p-1 rounded-xl border border-amber-500/25" role="group" aria-label="Dial Inscription Language">
+        <button id="btnLangGreek" class="bronze-btn active px-2.5 py-1 rounded-lg text-[11px] font-greek font-bold tracking-wider" title="Display authentic Ancient Greek dial engravings">
+          ΕΛΛΗΝΙΚΑ
+        </button>
+        <button id="btnLangEnglish" class="bronze-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wider" title="Translate dial engravings to English">
+          ENGLISH
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-amber-500/20">
+        <button id="btnViewFront" class="bronze-btn active px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5" title="Front Faceplate: Cosmos, Zodiac & Egyptian Calendar">
+          <span>☀</span> <span>Front Cosmos</span>
+        </button>
+        <button id="btnViewBack" class="bronze-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5" title="Back Faceplate: Metonic Spiral, Saros Eclipse Dial & Olympiad">
+          <span>☾</span> <span>Back Spirals</span>
+        </button>
+        <button id="btnViewGears" class="bronze-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5" title="Internal Bronze Gear Train & Pin-and-Slot Epicyclic Mechanism">
+          <span>⚙</span> <span>Internal Gears</span>
+        </button>
+        <button id="btnViewDual" class="bronze-btn hidden lg:flex px-3 py-1.5 rounded-lg text-xs font-medium items-center gap-1.5" title="Side-by-Side Front & Back Faceplates">
+          <span>◫</span> <span>Dual View</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-5 max-w-[1600px] w-full mx-auto">
+
+    <!-- Left/Center: Interactive Mechanism Stage + Hand Crank -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <div class="museum-panel rounded-2xl relative flex-1 min-h-[450px] sm:min-h-[560px] flex items-center justify-center overflow-hidden" id="canvasWrapper">
+        <!-- Subtle Radial Patina Ambient Glow -->
+        <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_45%_50%,rgba(42,71,62,0.22),rgba(12,14,17,0.92)_75%)]"></div>
+
+        <!-- Main Interactive Mechanism Canvas -->
+        <canvas id="mechanismCanvas"></canvas>
+
+        <!-- Top-Left Live Astronomical Readout Overlay -->
+        <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-1.5 max-w-[260px] sm:max-w-xs">
+          <div class="bg-black/75 backdrop-blur-md border border-amber-500/25 rounded-xl px-3 py-2 shadow-lg">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] uppercase tracking-widest text-amber-400/80 font-semibold">Civil &amp; Egyptian Date</span>
+              <span id="readoutLanguageBadge" class="text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">GREEK DIAL</span>
+            </div>
+            <div id="readoutCivilDate" class="font-greek text-sm sm:text-base text-amber-100 font-bold mt-0.5">15 May 205 BCE</div>
+            <div id="readoutDate" class="text-xs text-stone-300">Egyptian: 1 ΘΩΘ (Thoth)</div>
+            <div id="readoutZodiac" class="text-xs text-emerald-300/90 mt-0.5">Sun: 24.0° Taurus (ΤΑΥΡΟΣ)</div>
+          </div>
+
+          <div id="eclipseAlertBanner" class="hidden bg-red-950/90 border border-red-400/60 rounded-xl px-3 py-2 shadow-lg animate-pulse">
+            <div class="text-[10px] uppercase tracking-widest text-red-300 font-bold">⚠ Saros Eclipse Alignment</div>
+            <div id="eclipseAlertText" class="text-xs text-amber-100 font-medium mt-0.5">Solar Eclipse Predicted</div>
+          </div>
+        </div>
+
+        <!-- Bottom-Left Legend / Instruction Pill -->
+        <div class="absolute bottom-3 left-3 pointer-events-none hidden sm:flex items-center gap-2 bg-black/65 backdrop-blur-md border border-amber-500/20 rounded-full px-3.5 py-1.5 text-[11px] text-stone-300">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+          <span>Drag the bronze <strong class="text-amber-200">Side Crank</strong> in circles or hover over dials &amp; gears to inspect</span>
+        </div>
+
+        <!-- Floating Hover Tooltip -->
+        <div id="hoverTooltip" class="hidden pointer-events-none fixed z-50 max-w-xs bg-[#12161c]/95 border border-amber-400/50 rounded-xl p-3 shadow-2xl backdrop-blur-md">
+          <div id="tooltipTitle" class="font-greek text-xs font-bold text-amber-300 uppercase tracking-wider"></div>
+          <div id="tooltipSubtitle" class="text-[11px] text-emerald-300 font-medium mb-1"></div>
+          <p id="tooltipBody" class="text-xs text-stone-300 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Historical Presets & Alignment Bar -->
+      <div class="museum-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs uppercase tracking-wider text-amber-400/90 font-semibold">Epoch &amp; Eclipse Presets:</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-preset="today" class="preset-btn bronze-btn px-2.5 py-1.5 rounded-xl text-xs border-emerald-400/40 text-emerald-200">
+            📅 Today (Dec 6, 2026)
+          </button>
+          <button data-preset="eclipse205" class="preset-btn bronze-btn px-2.5 py-1.5 rounded-xl text-xs">
+            🌑 205 BCE Epoch
+          </button>
+          <button data-preset="discovery1900" class="preset-btn bronze-btn px-2.5 py-1.5 rounded-xl text-xs">
+            ⚓ 1900 Discovery
+          </button>
+          <button data-preset="eclipse2026" class="preset-btn bronze-btn px-2.5 py-1.5 rounded-xl text-xs">
+            🌘 Aug 12, 2026 Eclipse
+          </button>
+          <button data-preset="sarosJump" class="preset-btn bronze-btn px-2.5 py-1.5 rounded-xl text-xs">
+            ⟳ +1 Saros (18y 11d)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Date Management, Mechanical Controls & Telemetry -->
+    <aside class="lg:col-span-4 flex flex-col gap-3.5">
+
+      <!-- Date & Epoch Management (Bi-directionally Coupled to Crank) -->
+      <div class="museum-panel rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-amber-500/20 pb-2">
+          <h2 class="font-greek text-sm font-bold text-amber-200 tracking-wider">DATE &amp; EPOCH CONTROL</h2>
+          <button id="btnSetToday" class="bronze-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-emerald-300 border-emerald-500/40" title="Set mechanism to current real-world date">
+            Set to Today
+          </button>
+        </div>
+
+        <!-- Civil Year / Month / Day Direct Inputs (Supports BCE & CE) -->
+        <div class="grid grid-cols-12 gap-1.5 items-end">
+          <div class="col-span-4">
+            <label for="inputYear" class="block text-[10px] uppercase tracking-wider text-stone-400 mb-1">Year</label>
+            <input id="inputYear" type="number" min="1" max="9999" value="205" class="w-full bg-black/50 border border-amber-500/30 rounded-lg px-2 py-1.5 text-xs font-mono text-amber-100 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] uppercase tracking-wider text-stone-400 mb-1">Era</label>
+            <button id="btnToggleEra" class="w-full bronze-btn py-1.5 px-1 rounded-lg text-xs font-bold font-mono" title="Toggle between BCE and CE">
+              BCE
+            </button>
+          </div>
+          <div class="col-span-3">
+            <label for="inputMonth" class="block text-[10px] uppercase tracking-wider text-stone-400 mb-1">Month</label>
+            <select id="inputMonth" class="w-full bg-black/60 border border-amber-500/30 rounded-lg px-1.5 py-1.5 text-xs text-amber-100 focus:outline-none focus:border-amber-400">
+              <option value="1">Jan</option>
+              <option value="2">Feb</option>
+              <option value="3">Mar</option>
+              <option value="4">Apr</option>
+              <option value="5" selected>May</option>
+              <option value="6">Jun</option>
+              <option value="7">Jul</option>
+              <option value="8">Aug</option>
+              <option value="9">Sep</option>
+              <option value="10">Oct</option>
+              <option value="11">Nov</option>
+              <option value="12">Dec</option>
+            </select>
+          </div>
+          <div class="col-span-3">
+            <label for="inputDay" class="block text-[10px] uppercase tracking-wider text-stone-400 mb-1">Day</label>
+            <input id="inputDay" type="number" min="1" max="31" value="15" class="w-full bg-black/50 border border-amber-500/30 rounded-lg px-2 py-1.5 text-xs font-mono text-amber-100 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- Modern Calendar Picker + Snap/Animate Toggle -->
+        <div class="flex items-center justify-between gap-2 bg-black/35 px-2.5 py-2 rounded-xl border border-amber-500/15">
+          <div class="flex items-center gap-2 flex-1">
+            <span class="text-[11px] text-stone-400 whitespace-nowrap">CE Picker:</span>
+            <input id="nativeDatePicker" type="date" value="2026-12-06" class="bg-black/60 border border-amber-500/25 rounded-lg px-2 py-1 text-xs font-mono text-amber-200 w-full focus:outline-none focus:border-amber-400" />
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-stone-300 cursor-pointer whitespace-nowrap" title="Smoothly wind the crank when jumping to a new date">
+            <input id="toggleSmoothWind" type="checkbox" checked class="accent-amber-500 rounded cursor-pointer" />
+            <span>Wind Crank</span>
+          </label>
+        </div>
+
+        <!-- Live Crank-to-Date Mechanical Coupling Readout -->
+        <div class="grid grid-cols-3 gap-1.5 bg-black/45 p-2 rounded-xl border border-amber-500/20 text-center">
+          <div>
+            <div class="text-[9px] uppercase tracking-wider text-stone-400">Crank Turns</div>
+            <div id="crankTurnsReadout" class="text-xs font-mono font-semibold text-amber-300">0.00 rev</div>
+          </div>
+          <div class="border-x border-amber-500/15">
+            <div class="text-[9px] uppercase tracking-wider text-stone-400">Crank Angle</div>
+            <div id="crankAngleReadout" class="text-xs font-mono font-semibold text-emerald-300">0.0°</div>
+          </div>
+          <div>
+            <div class="text-[9px] uppercase tracking-wider text-stone-400">Epoch Offset</div>
+            <div id="epochDaysReadout" class="text-xs font-mono font-semibold text-stone-200">0 d</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drive & Crank Controls -->
+      <div class="museum-panel rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-amber-500/20 pb-2">
+          <h2 class="font-greek text-sm font-bold text-amber-200 tracking-wider">DRIVE &amp; GEAR CONTROLS</h2>
+          <span class="text-[10px] font-mono text-stone-400">1° Crank ≈ 1.015d</span>
+        </div>
+
+        <!-- Play / Pause & Direction -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnStepBack" class="bronze-btn py-2 px-2 rounded-xl text-xs font-medium flex flex-col items-center justify-center">
+            <span class="text-sm">◀ -1 Day</span>
+            <span class="text-[10px] text-stone-400">Reverse</span>
+          </button>
+          <button id="btnPlayPause" class="bronze-btn py-2 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center border-amber-400/60">
+            <span id="playIcon" class="text-sm">▶ Auto-Crank</span>
+            <span id="playSub" class="text-[10px] text-emerald-300">Motor Off</span>
+          </button>
+          <button id="btnStepForward" class="bronze-btn py-2 px-2 rounded-xl text-xs font-medium flex flex-col items-center justify-center">
+            <span class="text-sm">+1 Day ▶</span>
+            <span class="text-[10px] text-stone-400">Advance</span>
+          </button>
+        </div>
+
+        <!-- Step Jumps -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnStepMonth" class="bronze-btn py-1.5 px-2 rounded-lg text-xs">
+            +1 Lunar Month
+          </button>
+          <button id="btnStepYear" class="bronze-btn py-1.5 px-2 rounded-lg text-xs">
+            +1 Solar Year
+          </button>
+          <button id="btnLeapAdjust" class="bronze-btn py-1.5 px-2 rounded-lg text-xs" title="Shift the Egyptian 365-day calendar ring by 1 day every 4 years to correct for leap years">
+            ↻ Leap Ring (+1d)
+          </button>
+        </div>
+
+        <!-- Speed Control -->
+        <div class="bg-black/35 rounded-xl p-3 border border-amber-500/15">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-stone-300">Motor Drive Speed</span>
+            <span id="speedLabel" class="text-amber-300 font-mono">15 days / sec</span>
+          </div>
+          <input id="speedSlider" type="range" min="1" max="180" value="15" class="w-full" />
+        </div>
+
+        <!-- Lunar Pin-and-Slot & Planet Toggles -->
+        <div class="flex flex-col gap-2 pt-1">
+          <label class="flex items-center justify-between bg-black/30 px-3 py-2 rounded-xl border border-amber-500/15 cursor-pointer">
+            <div>
+              <div class="text-xs font-medium text-amber-100">Pin-and-Slot Lunar Anomaly</div>
+              <div class="text-[10px] text-stone-400">Epicyclic offset accelerates Moon at perigee</div>
+            </div>
+            <input id="toggleLunarAnomaly" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between bg-black/30 px-3 py-2 rounded-xl border border-amber-500/15 cursor-pointer">
+            <div>
+              <div class="text-xs font-medium text-amber-100">Classical Epicyclic Planets</div>
+              <div class="text-[10px] text-stone-400">Mercury, Venus, Mars, Jupiter &amp; Saturn pointers</div>
+            </div>
+            <input id="togglePlanets" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Astronomical & Horological Telemetry -->
+      <div class="museum-panel rounded-2xl p-4 flex flex-col gap-3">
+        <h2 class="font-greek text-sm font-bold text-amber-200 tracking-wider border-b border-amber-500/20 pb-2">
+          ASTRONOMICAL &amp; CYCLE TELEMETRY
+        </h2>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <!-- Lunar Phase & Speed -->
+          <div class="bg-black/40 p-2.5 rounded-xl border border-stone-700/50">
+            <div class="text-[10px] uppercase tracking-wider text-stone-400">Lunar Phase &amp; Velocity</div>
+            <div id="telMoonPhase" class="text-amber-200 font-semibold mt-0.5">New Moon (0%)</div>
+            <div id="telMoonSpeed" class="text-[11px] text-emerald-300 mt-0.5">13.18°/day (Mean)</div>
+          </div>
+
+          <!-- Metonic Cycle -->
+          <div class="bg-black/40 p-2.5 rounded-xl border border-stone-700/50">
+            <div class="text-[10px] uppercase tracking-wider text-stone-400">Metonic 19-Yr Spiral</div>
+            <div id="telMetonic" class="text-amber-200 font-semibold mt-0.5">Year 1 / 19 • Month 1</div>
+            <div id="telCallippic" class="text-[11px] text-stone-400 mt-0.5">Callippic Quad: I / IV</div>
+          </div>
+
+          <!-- Saros Eclipse Cycle -->
+          <div class="bg-black/40 p-2.5 rounded-xl border border-stone-700/50">
+            <div class="text-[10px] uppercase tracking-wider text-stone-400">Saros 223-Mo Dial</div>
+            <div id="telSaros" class="text-amber-200 font-semibold mt-0.5">Month 1 / 223</div>
+            <div id="telExeligmos" class="text-[11px] text-amber-300/80 mt-0.5">Exeligmos: +0 Hours</div>
+          </div>
+
+          <!-- Olympiad Games Dial -->
+          <div class="bg-black/40 p-2.5 rounded-xl border border-stone-700/50">
+            <div class="text-[10px] uppercase tracking-wider text-stone-400">Panhellenic Olympiad</div>
+            <div id="telOlympiad" class="text-amber-200 font-semibold mt-0.5">Year 1: ISTHMIA / NEMEA</div>
+            <div id="telNextGames" class="text-[11px] text-emerald-300 mt-0.5">Crown Games Cycle</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historical & Mechanical Notes -->
+      <div class="museum-panel rounded-2xl p-4 flex-1 flex flex-col justify-between gap-2">
+        <div>
+          <h3 class="font-greek text-xs font-bold text-amber-300 uppercase tracking-wider mb-1.5">
+            How the Bronze Gear Train Works
+          </h3>
+          <p id="inspectorDescription" class="font-serif-editorial text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+            Recovered in 1901 from a Roman-era shipwreck off Antikythera, this shoebox-sized bronze mechanism contains over 30 meshing triangular-toothed gears. Turning the side crank drives wheel <strong>b1 (223 teeth)</strong> once per tropical year. On its reverse face, a pair of offset gears linked by a <strong>pin-and-slot</strong> reproduces Hipparchus's variable lunar motion, speeding the Moon up near perigee and slowing it near apogee.
+          </p>
+        </div>
+        <div class="text-[11px] text-stone-400 border-t border-amber-500/15 pt-2 flex justify-between">
+          <span>Main Drive Wheel: <strong class="text-amber-200">b1 (223 teeth)</strong></span>
+          <span>Gear Ratio: <strong class="text-amber-200">254 : 19 Sidereal</strong></span>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * ANTIKYTHERA MECHANISM SIMULATOR
+     * =========================================================================
+     * Astronomical & Horological Mathematical Model:
+     * - Time variable `daysElapsed` represents mean solar days since Epoch 0
+     *   (calibrated so Day 0 = 1 Thoth / May 15, 205 BCE, Saros Month 0).
+     * - Tropical Year = 365.2422 days (1 crank turn = 1 solar year).
+     * - Synodic Month = 29.530589 days (235 synodic months = 19 years = 6939.69 days).
+     * - Sidereal Month = 27.321661 days (254 sidereal months = 19 years).
+     * - Anomalistic Month = 27.55455 days (drives the pin-and-slot lunar apogee/perigee).
+     * - Saros Cycle = 223 synodic months (6585.321 days ≈ 18 years, 11 days, 8 hours).
+     * - Exeligmos Cycle = 3 Saros cycles (669 synodic months, adding 0, 8, or 16 hours).
+     */
+
+    (function () {
+      const canvas = document.getElementById('mechanismCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // --- HISTORICAL GREEK INSCRIPTIONS & CONSTANTS ---
+      const ZODIAC_SIGNS = [
+        { greek: 'ΚΡΙΟΣ', english: 'Aries', symbol: '♈' },
+        { greek: 'ΤΑΥΡΟΣ', english: 'Taurus', symbol: '♉' },
+        { greek: 'ΔΙΔΥΜΟΙ', english: 'Gemini', symbol: '♊' },
+        { greek: 'ΚΑΡΚΙΝΟΣ', english: 'Cancer', symbol: '♋' },
+        { greek: 'ΛΕΩΝ', english: 'Leo', symbol: '♌' },
+        { greek: 'ΠΑΡΘΕΝΟΣ', english: 'Virgo', symbol: '♍' },
+        { greek: 'ΖΥΓΟΣ', english: 'Libra', symbol: '♎' },
+        { greek: 'ΣΚΟΡΠΙΟΣ', english: 'Scorpio', symbol: '♏' },
+        { greek: 'ΤΟΞΟΤΗΣ', english: 'Sagittarius', symbol: '♐' },
+        { greek: 'ΑΙΓΟΚΕΡΩΣ', english: 'Capricorn', symbol: '♑' },
+        { greek: 'ΥΔΡΟΧΟΟΣ', english: 'Aquarius', symbol: '♒' },
+        { greek: 'ΙΧΘΥΕΣ', english: 'Pisces', symbol: '♓' }
+      ];
+
+      const EGYPTIAN_MONTHS = [
+        { greek: 'ΘΩΘ', english: 'Thoth', days: 30 },
+        { greek: 'ΦΑΩΦΙ', english: 'Phaophi', days: 30 },
+        { greek: 'ΑΘΥΡ', english: 'Athyr', days: 30 },
+        { greek: 'ΧΟΙΑΚ', english: 'Choiak', days: 30 },
+        { greek: 'ΤΥΒΙ', english: 'Tybi', days: 30 },
+        { greek: 'ΜΕΧΕΙΡ', english: 'Mecheir', days: 30 },
+        { greek: 'ΦΑΜΕΝΩΘ', english: 'Phamenoth', days: 30 },
+        { greek: 'ΦΑΡΜΟΥΘΙ', english: 'Pharmouthi', days: 30 },
+        { greek: 'ΠΑΧΩΝ', english: 'Pachon', days: 30 },
+        { greek: 'ΠΑΥΝΙ', english: 'Payni', days: 30 },
+        { greek: 'ΕΠΕΙΦ', english: 'Epeiph', days: 30 },
+        { greek: 'ΜΕΣΟΡΗ', english: 'Mesore', days: 30 },
+        { greek: 'ΕΠΑΓ', english: 'Epagomenai', days: 5 }
+      ];
+
+      const OLYMPIAD_GAMES = [
+        { year: 'Α (1)', label: 'ISTHMIA • NEMEA', detail: 'Corinth & Nemea' },
+        { year: 'Β (2)', label: 'ΟΛΥΜΠΙΑ (OLYMPIA)', detail: 'Olympic Games at Elis' },
+        { year: 'Γ (3)', label: 'ISTHMIA • NEMEA', detail: 'Corinth & Nemea' },
+        { year: 'Δ (4)', label: 'ΠΥΘΙΑ • ΝΑΑ (PYTHIA)', detail: 'Delphi & Dodona' }
+      ];
+
+      // Classical Planets (Mean Orbital Period in days + Epicycle Period & Radius)
+      const PLANETS = [
+        { name: 'Hermes (Mercury)', greek: 'ΕΡΜΗΣ', period: 365.2422, synodic: 115.88, epicycle: 0.38, color: '#93c5fd' },
+        { name: 'Aphrodite (Venus)', greek: 'ΑΦΡΟΔΙΤΗ', period: 365.2422, synodic: 583.92, epicycle: 0.72, color: '#fde68a' },
+        { name: 'Ares (Mars)', greek: 'ΑΡΗΣ', period: 686.98, synodic: 779.94, epicycle: 0.52, color: '#f87171' },
+        { name: 'Zeus (Jupiter)', greek: 'ΖΕΥΣ', period: 4332.59, synodic: 398.88, epicycle: 0.19, color: '#fdba74' },
+        { name: 'Kronos (Saturn)', greek: 'ΚΡΟΝΟΣ', period: 10759.22, synodic: 378.09, epicycle: 0.10, color: '#d8b4fe' }
+      ];
+
+      // Historical Saros Eclipse Glyphs (Pre-computed notable Saros months out of 223)
+      // Type 'H' = Helios (Solar), 'S' = Selene (Lunar)
+      const SAROS_ECLIPSES = new Map([
+        [0,   { type: 'Η', label: 'Solar Eclipse (Epoch 205 BCE)', hour: 'ΩΡΑ Δ (4h)' }],
+        [6,   { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ Η (8h)' }],
+        [12,  { type: 'Η', label: 'Annular Solar Eclipse', hour: 'ΩΡΑ Β (2h)' }],
+        [18,  { type: 'Σ', label: 'Partial Lunar Eclipse', hour: 'ΩΡΑ ΙΑ (11h)' }],
+        [23,  { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ ΣΤ (6h)' }],
+        [29,  { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ Γ (3h)' }],
+        [35,  { type: 'Η', label: 'Total Solar Eclipse', hour: 'ΩΡΑ Θ (9h)' }],
+        [41,  { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Α (1h)' }],
+        [47,  { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Ζ (7h)' }],
+        [53,  { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ ΙΒ (12h)' }],
+        [59,  { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Ε (5h)' }],
+        [65,  { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Ι (10h)' }],
+        [71,  { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Γ (3h)' }],
+        [77,  { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ Η (8h)' }],
+        [83,  { type: 'Η', label: 'Annular Solar Eclipse', hour: 'ΩΡΑ Α (1h)' }],
+        [88,  { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ ΣΤ (6h)' }],
+        [94,  { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ ΙΑ (11h)' }],
+        [100, { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ Δ (4h)' }],
+        [106, { type: 'Η', label: 'Total Solar Eclipse', hour: 'ΩΡΑ Θ (9h)' }],
+        [112, { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Β (2h)' }],
+        [118, { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Ζ (7h)' }],
+        [124, { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ ΙΒ (12h)' }],
+        [130, { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Ε (5h)' }],
+        [136, { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Ι (10h)' }],
+        [142, { type: 'Η', label: 'Total Solar Eclipse', hour: 'ΩΡΑ Γ (3h)' }],
+        [148, { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Η (8h)' }],
+        [153, { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Α (1h)' }],
+        [159, { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ ΣΤ (6h)' }],
+        [165, { type: 'Η', label: 'Annular Solar Eclipse', hour: 'ΩΡΑ ΙΑ (11h)' }],
+        [171, { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Δ (4h)' }],
+        [177, { type: 'Η', label: 'Total Solar Eclipse', hour: 'ΩΡΑ Θ (9h)' }],
+        [183, { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ Β (2h)' }],
+        [189, { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Ζ (7h)' }],
+        [195, { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ ΙΒ (12h)' }],
+        [201, { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Ε (5h)' }],
+        [207, { type: 'Σ', label: 'Total Lunar Eclipse', hour: 'ΩΡΑ Ι (10h)' }],
+        [213, { type: 'Η', label: 'Solar Eclipse', hour: 'ΩΡΑ Γ (3h)' }],
+        [218, { type: 'Σ', label: 'Lunar Eclipse', hour: 'ΩΡΑ Η (8h)' }]
+      ]);
+
+      // --- SIMULATION STATE ---
+      const TROPICAL_YEAR = 365.2422;
+      const SYNODIC_MONTH = 29.530589;
+      const SIDEREAL_MONTH = 27.321661;
+      const ANOMALISTIC_MONTH = 27.55455;
+
+      const state = {
+        daysElapsed: 0,           // Primary state driver (0 = May 15, 205 BCE epoch)
+        targetDays: null,         // Used when smoothly animating to a preset/date
+        viewMode: 'front',        // 'front' | 'back' | 'gears' | 'dual'
+        language: 'greek',        // 'greek' | 'english'
+        smoothWind: true,         // Animate crank rotation when jumping dates
+        isPlaying: false,
+        daysPerSecond: 15,
+        leapOffsetDays: 0,        // Manual 1-day shift of the movable 365-day Egyptian calendar ring
+        useLunarAnomaly: true,
+        showPlanets: true,
+        crankAngle: 0,            // Visual angle of the side hand crank
+        isDraggingCrank: false,
+        lastPointerAngle: 0,
+        interactiveZones: [],     // Populated each frame for hover tooltips
+        hoveredZone: null
+      };
+
+      // --- PROLEPTIC GREGORIAN / ASTRONOMICAL DATE CONVERSION ---
+      // Epoch 0 = May 15, 205 BCE (Astronomical Year -204, Month 5, Day 15)
+      const EPOCH_JDN = civilToJDN(-204, 5, 15);
+      const MONTH_NAMES_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function civilToJDN(astroYear, month, day) {
+        const a = Math.floor((14 - month) / 12);
+        const y = astroYear + 4800 - a;
+        const m = month + 12 * a - 3;
+        return (
+          day +
+          Math.floor((153 * m + 2) / 5) +
+          365 * y +
+          Math.floor(y / 4) -
+          Math.floor(y / 100) +
+          Math.floor(y / 400) -
+          32045
+        );
+      }
+
+      function jdnToCivil(jdn) {
+        const J = Math.floor(jdn);
+        const f = J + 1401 + Math.floor((Math.floor((4 * J + 274277) / 146097) * 3) / 4) - 38;
+        const e = 4 * f + 3;
+        const g = Math.floor((e % 1461) / 4);
+        const h = 5 * g + 2;
+        const day = Math.floor((h % 153) / 5) + 1;
+        const month = ((Math.floor(h / 153) + 2) % 12) + 1;
+        const astroYear = Math.floor(e / 1461) - 4716 + Math.floor((12 + 2 - month) / 12);
+        return {
+          astroYear,
+          isBCE: astroYear <= 0,
+          displayYear: astroYear <= 0 ? Math.abs(astroYear) + 1 : astroYear,
+          month,
+          day
+        };
+      }
+
+      function daysToCivilDate(days) {
+        return jdnToCivil(EPOCH_JDN + Math.round(days));
+      }
+
+      function civilDateToDays(displayYear, isBCE, month, day) {
+        const astroYear = isBCE ? 1 - displayYear : displayYear;
+        return civilToJDN(astroYear, month, day) - EPOCH_JDN;
+      }
+
+      function formatCivilDate(civ) {
+        const era = civ.isBCE ? 'BCE' : 'CE';
+        return `${civ.day} ${MONTH_NAMES_SHORT[civ.month - 1]} ${civ.displayYear} ${era}`;
+      }
+
+      function setTargetDays(newDays, forceInstant = false) {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        if (state.smoothWind && !forceInstant) {
+          state.targetDays = newDays;
+        } else {
+          state.targetDays = null;
+          state.daysElapsed = newDays;
+        }
+      }
+
+      // --- DOM REFERENCES ---
+      const tooltipEl = document.getElementById('hoverTooltip');
+      const tooltipTitle = document.getElementById('tooltipTitle');
+      const tooltipSubtitle = document.getElementById('tooltipSubtitle');
+      const tooltipBody = document.getElementById('tooltipBody');
+
+      // --- ASTRONOMICAL COMPUTATIONS ---
+      function computeAstronomy(days) {
+        // Sun longitude in degrees (0 = 0° Aries; Epoch 0 placed at ~54° = 24° Taurus, May 15, 205 BCE)
+        const epochSunOffset = 54.0;
+        const sunDeg = (((days / TROPICAL_YEAR) * 360 + epochSunOffset) % 360 + 360) % 360;
+
+        // Mean Moon sidereal longitude (starts aligned with Sun at Epoch 0 for Solar Eclipse of 205 BCE)
+        const meanMoonDeg = (((days / SIDEREAL_MONTH) * 360 + epochSunOffset) % 360 + 360) % 360;
+
+        // Lunar Anomaly (Anomalistic month: angle from perigee)
+        // Pin-and-slot eccentricity ~ 0.11 radians (~6.3 degrees max equation of center)
+        const anomalyRad = ((days / ANOMALISTIC_MONTH) * Math.PI * 2);
+        const eccentricity = state.useLunarAnomaly ? 6.35 : 0;
+        const equationOfCenter = eccentricity * Math.sin(anomalyRad);
+        const trueMoonDeg = ((meanMoonDeg + equationOfCenter) % 360 + 360) % 360;
+
+        // Instantaneous lunar angular velocity (deg/day)
+        const meanLunarSpeed = 360 / SIDEREAL_MONTH; // 13.176°/day
+        const lunarSpeed = meanLunarSpeed + (state.useLunarAnomaly ? 1.45 * Math.cos(anomalyRad) : 0);
+
+        // Lunar Phase angle (0 = New Moon, 180 = Full Moon)
+        const phaseDeg = ((trueMoonDeg - sunDeg) % 360 + 360) % 360;
+        const illumination = (1 - Math.cos((phaseDeg * Math.PI) / 180)) / 2;
+
+        // Egyptian Calendar position (365 days + manual leap offset)
+        const egyptDayOfYear = (((Math.floor(days) + state.leapOffsetDays) % 365) + 365) % 365;
+        const egyptMonthIdx = Math.min(12, Math.floor(egyptDayOfYear / 30));
+        const egyptDayInMonth = (egyptDayOfYear % 30) + 1;
+
+        // Metonic 19-year cycle (235 synodic months)
+        const totalSynodicMonths = days / SYNODIC_MONTH;
+        const metonicMonthFloat = ((totalSynodicMonths % 235) + 235) % 235;
+        const metonicMonthIdx = Math.floor(metonicMonthFloat);
+        const metonicYear = Math.floor(metonicMonthIdx / 12.3684) + 1;
+        const callippicQuad = (Math.floor(((totalSynodicMonths / 235) % 4 + 4) % 4)) + 1;
+
+        // Saros 223-month eclipse cycle & Exeligmos (3x Saros = 669 months)
+        const sarosMonthFloat = ((totalSynodicMonths % 223) + 223) % 223;
+        const sarosMonthIdx = Math.floor(sarosMonthFloat);
+        const exeligmosIdx = Math.floor(((totalSynodicMonths / 223) % 3 + 3) % 3); // 0, 1, 2 -> +0h, +8h, +16h
+
+        // Olympiad 4-year cycle
+        const yearsElapsed = days / TROPICAL_YEAR;
+        const olympiadFloat = ((yearsElapsed % 4) + 4) % 4;
+        const olympiadIdx = Math.floor(olympiadFloat);
+
+        // Check active eclipse window (within 0.35 months of a Saros eclipse glyph)
+        let activeEclipse = null;
+        for (const [mIdx, info] of SAROS_ECLIPSES.entries()) {
+          const dist = Math.abs(sarosMonthFloat - mIdx);
+          if (dist < 0.35 || Math.abs(sarosMonthFloat - 223 - mIdx) < 0.35) {
+            activeEclipse = { month: mIdx, ...info };
+            break;
+          }
+        }
+
+        // Planets geocentric longitude using epicyclic harmonic model
+        const planets = PLANETS.map((p, idx) => {
+          const meanLong = ((days / p.period) * 360 + epochSunOffset + idx * 42) % 360;
+          const synodicAngle = ((days / p.synodic) * Math.PI * 2) + idx * 1.1;
+          const retroOffset = (p.epicycle * 34) * Math.sin(synodicAngle);
+          const lon = ((meanLong + retroOffset) % 360 + 360) % 360;
+          return { ...p, lon };
+        });
+
+        return {
+          sunDeg,
+          meanMoonDeg,
+          trueMoonDeg,
+          anomalyRad,
+          lunarSpeed,
+          phaseDeg,
+          illumination,
+          egyptDayOfYear,
+          egyptMonth: EGYPTIAN_MONTHS[egyptMonthIdx],
+          egyptDayInMonth,
+          metonicMonthFloat,
+          metonicMonthIdx,
+          metonicYear: Math.min(19, Math.max(1, metonicYear)),
+          callippicQuad,
+          sarosMonthFloat,
+          sarosMonthIdx,
+          exeligmosHours: exeligmosIdx * 8,
+          olympiadFloat,
+          olympiad: OLYMPIAD_GAMES[olympiadIdx],
+          activeEclipse,
+          planets
+        };
+      }
+
+      // --- CANVAS RESIZING (High-DPI Responsive) ---
+      function resizeCanvas() {
+        const wrapper = document.getElementById('canvasWrapper');
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // --- DRAWING UTILITIES ---
+      function degToRad(deg) {
+        return ((deg - 90) * Math.PI) / 180;
+      }
+
+      function createBronzeGradient(cx, cy, rOuter) {
+        const grad = ctx.createRadialGradient(cx - rOuter * 0.25, cy - rOuter * 0.25, rOuter * 0.05, cx, cy, rOuter);
+        grad.addColorStop(0, '#4f432c');
+        grad.addColorStop(0.45, '#2b3932');
+        grad.addColorStop(0.82, '#1f2b27');
+        grad.addColorStop(1, '#141917');
+        return grad;
+      }
+
+      function drawEngravedText(text, x, y, angleRad, font, color, align = 'center') {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angleRad);
+        ctx.font = font;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillText(text, 0.8, 0.8);
+        ctx.fillStyle = color;
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      }
+
+      function registerZone(id, x, y, r, title, subtitle, body) {
+        state.interactiveZones.push({ id, x, y, r, title, subtitle, body });
+      }
+
+      // --- DRAW SIDE HAND CRANK (Interactive Controller on Right Edge) ---
+      let crankGeom = { cx: 0, cy: 0, r: 44, knobX: 0, knobY: 0 };
+
+      function drawSideHandCrank(width, height, dialRightEdge) {
+        const crankR = Math.min(48, Math.max(32, width * 0.052));
+        const cx = Math.min(width - crankR - 22, dialRightEdge + crankR + 34);
+        const cy = height * 0.5;
+
+        const angle = (state.daysElapsed / TROPICAL_YEAR) * Math.PI * 2;
+        state.crankAngle = angle;
+
+        const knobX = cx + Math.cos(angle) * crankR;
+        const knobY = cy + Math.sin(angle) * crankR;
+        crankGeom = { cx, cy, r: crankR, knobX, knobY };
+
+        ctx.save();
+
+        // Housing shaft connecting mechanism box to crank
+        const shaftGrad = ctx.createLinearGradient(dialRightEdge - 8, cy - 10, cx, cy + 10);
+        shaftGrad.addColorStop(0, '#3a301d');
+        shaftGrad.addColorStop(0.5, '#9e7b43');
+        shaftGrad.addColorStop(1, '#4d3b1e');
+        ctx.fillStyle = shaftGrad;
+        ctx.fillRect(dialRightEdge - 10, cy - 7, cx - dialRightEdge + 10, 14);
+
+        // Orbit guide ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, crankR, 0, Math.PI * 2);
+        ctx.strokeStyle = state.isDraggingCrank ? 'rgba(243, 214, 146, 0.75)' : 'rgba(196, 154, 82, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Center hub
+        ctx.beginPath();
+        ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#2d2518';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#c49a52';
+        ctx.stroke();
+
+        // Crank arm
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(knobX, knobY);
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#8b6a35';
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#e3c178';
+        ctx.stroke();
+
+        // Grip Handle Knob
+        const knobGrad = ctx.createRadialGradient(knobX - 4, knobY - 4, 2, knobX, knobY, 15);
+        knobGrad.addColorStop(0, '#fff2cc');
+        knobGrad.addColorStop(0.45, '#d4a656');
+        knobGrad.addColorStop(1, '#5c431c');
+
+        ctx.beginPath();
+        ctx.arc(knobX, knobY, state.isDraggingCrank ? 15 : 13, 0, Math.PI * 2);
+        ctx.fillStyle = knobGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#1b160e';
+        ctx.stroke();
+
+        // Label below crank
+        ctx.font = '600 10px Cinzel, serif';
+        ctx.fillStyle = '#e3c178';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.language === 'greek' ? 'ΜΑΝΙΒΕΛΑ' : 'DRIVE CRANK', cx, cy + crankR + 22);
+        ctx.font = '400 9px Inter, sans-serif';
+        ctx.fillStyle = '#9ca3af';
+        ctx.fillText(state.language === 'greek' ? 'Περιστροφή' : 'Drag to Turn', cx, cy + crankR + 34);
+
+        ctx.restore();
+
+        registerZone(
+          'crank',
+          cx,
+          cy,
+          crankR + 14,
+          'Side Drive Handle (Crown Gear Input)',
+          '1 Full Revolution = 1 Tropical Year (365.24 Days)',
+          'Archaeological evidence of a crown gear (a1) on the side of wheel b1 shows the mechanism was operated by turning a wooden/bronze hand crank, driving all astronomical pointers and eclipse spirals simultaneously.'
+        );
+      }
+
+      // --- DRAW FRONT FACEPLATE (COSMOS, ZODIAC & EGYPTIAN CALENDAR) ---
+      function drawFrontFaceplate(cx, cy, radius, astro) {
+        ctx.save();
+        const isGreek = state.language === 'greek';
+
+        // Outer Rectangular Bronze Frame Suggestion
+        const boxW = radius * 2.16;
+        const boxH = radius * 2.34;
+        ctx.fillStyle = '#161c1a';
+        ctx.strokeStyle = 'rgba(196, 154, 82, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // Corner Rivets
+        const rivetOffsets = [
+          [-boxW / 2 + 14, -boxH / 2 + 14],
+          [boxW / 2 - 14, -boxH / 2 + 14],
+          [-boxW / 2 + 14, boxH / 2 - 14],
+          [boxW / 2 - 14, boxH / 2 - 14]
+        ];
+        rivetOffsets.forEach(([rx, ry]) => {
+          ctx.beginPath();
+          ctx.arc(cx + rx, cy + ry, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#8b6a35';
+          ctx.fill();
+        });
+
+        // Base Oxidized Bronze Dial Plate
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = createBronzeGradient(cx, cy, radius);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#b68d46';
+        ctx.stroke();
+
+        // 1. OUTER RING: MOVABLE EGYPTIAN 365-DAY CALENDAR RING
+        const rEgyptOuter = radius * 0.97;
+        const rEgyptInner = radius * 0.83;
+        const leapShiftDeg = (state.leapOffsetDays / 365) * 360;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rEgyptOuter, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rEgyptInner, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(28, 44, 39, 0.92)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#c49a52';
+        ctx.stroke();
+
+        // Draw 365 day ticks & 12 months + 5 epagomenal days
+        // Calibrated so Day 0 (1 Thoth) aligns with Epoch Sun (54° Taurus)
+        const egyptZeroOffset = 54.0 - leapShiftDeg;
+        for (let d = 0; d < 365; d++) {
+          const deg = egyptZeroOffset + (d / 365) * 360;
+          const rad = degToRad(deg);
+          const isMonthStart = d % 30 === 0;
+          const isFiveDay = d % 5 === 0;
+          const innerTick = isMonthStart ? rEgyptInner : isFiveDay ? rEgyptOuter - (rEgyptOuter - rEgyptInner) * 0.42 : rEgyptOuter - (rEgyptOuter - rEgyptInner) * 0.24;
+
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rad) * innerTick, cy + Math.sin(rad) * innerTick);
+          ctx.lineTo(cx + Math.cos(rad) * rEgyptOuter, cy + Math.sin(rad) * rEgyptOuter);
+          ctx.strokeStyle = isMonthStart ? '#f3d692' : 'rgba(227, 193, 120, 0.35)';
+          ctx.lineWidth = isMonthStart ? 1.5 : 0.7;
+          ctx.stroke();
+        }
+
+        // Egyptian Month Labels
+        EGYPTIAN_MONTHS.forEach((m, idx) => {
+          const startDay = idx * 30;
+          const midDay = startDay + m.days / 2;
+          const deg = egyptZeroOffset + (midDay / 365) * 360;
+          const rad = degToRad(deg);
+          const rText = (rEgyptOuter + rEgyptInner) / 2;
+          const tx = cx + Math.cos(rad) * rText;
+          const ty = cy + Math.sin(rad) * rText;
+          const fontSize = Math.max(7.5, Math.round(radius * (isGreek ? 0.042 : 0.036)));
+          const label = isGreek ? m.greek : m.english.toUpperCase();
+          drawEngravedText(label, tx, ty, rad + Math.PI / 2, `700 ${fontSize}px Cinzel, serif`, '#e8dec8');
+        });
+
+        // 2. INNER RING: ZODIAC 360° SCALE
+        const rZodiacOuter = rEgyptInner - 2;
+        const rZodiacInner = radius * 0.67;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rZodiacOuter, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rZodiacInner, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(38, 32, 22, 0.92)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#d4a656';
+        ctx.stroke();
+
+        // 360 degree ticks & 12 Zodiac constellations
+        for (let deg = 0; deg < 360; deg++) {
+          const rad = degToRad(deg);
+          const isSign = deg % 30 === 0;
+          const isFive = deg % 5 === 0;
+          const rStart = isSign ? rZodiacInner : isFive ? rZodiacOuter - 7 : rZodiacOuter - 4;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rad) * rStart, cy + Math.sin(rad) * rStart);
+          ctx.lineTo(cx + Math.cos(rad) * rZodiacOuter, cy + Math.sin(rad) * rZodiacOuter);
+          ctx.strokeStyle = isSign ? '#f3d692' : 'rgba(227, 193, 120, 0.32)';
+          ctx.lineWidth = isSign ? 1.5 : 0.6;
+          ctx.stroke();
+        }
+
+        ZODIAC_SIGNS.forEach((z, idx) => {
+          const midDeg = idx * 30 + 15;
+          const rad = degToRad(midDeg);
+          const rText = (rZodiacOuter + rZodiacInner) / 2;
+          const tx = cx + Math.cos(rad) * rText;
+          const ty = cy + Math.sin(rad) * rText;
+          const fontSize = Math.max(7.5, Math.round(radius * (isGreek ? 0.044 : 0.038)));
+          const label = isGreek ? z.greek : z.english.toUpperCase();
+          drawEngravedText(label, tx, ty, rad + Math.PI / 2, `700 ${fontSize}px Cinzel, serif`, '#f3d692');
+        });
+
+        // 3. INNER COSMOS PLATE & PARAPEGMA STAR INSCRIPTION RING
+        const rInnerPlate = rZodiacInner - 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rInnerPlate, 0, Math.PI * 2);
+        ctx.fillStyle = '#151c1a';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(196, 154, 82, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Decorative concentric orbit guide rings
+        [0.54, 0.42, 0.30].forEach((mult) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * mult, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(196, 154, 82, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Parapegma Star Rising Inscription Text around inner rim
+        drawEngravedText(
+          isGreek
+            ? 'ΠΑΡΑΠΗΓΜΑ • ΕΣΠΕΡΙΟΣ • ΕΩΟΣ • ΑΡΚΤΟΥΡΟΣ • ΠΛΕΙΑΔΕΣ • ΣΕΙΡΙΟΣ'
+            : 'PARAPEGMA • EVENING • MORNING • ARCTURUS • PLEIADES • SIRIUS',
+          cx,
+          cy - rInnerPlate * 0.72,
+          0,
+          `600 ${Math.max(7, Math.round(radius * 0.031))}px Cinzel, serif`,
+          'rgba(227, 193, 120, 0.48)'
+        );
+
+        // 4. CLASSICAL PLANETS POINTERS (Optional)
+        if (state.showPlanets) {
+          astro.planets.forEach((p, idx) => {
+            const rad = degToRad(p.lon);
+            const rPlanet = radius * (0.29 + idx * 0.058);
+            const px = cx + Math.cos(rad) * rPlanet;
+            const py = cy + Math.sin(rad) * rPlanet;
+
+            // Thin brass pointer arm
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = 'rgba(212, 166, 86, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Planet jewel bead
+            ctx.beginPath();
+            ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = '#111';
+            ctx.stroke();
+
+            // Subtle planet tag
+            const pTag = isGreek ? p.greek.slice(0, 3) : p.name.split(' ')[0].slice(0, 3).toUpperCase();
+            drawEngravedText(
+              pTag,
+              px + Math.cos(rad) * 11,
+              py + Math.sin(rad) * 11,
+              0,
+              `600 ${Math.max(7, Math.round(radius * 0.028))}px Cinzel, serif`,
+              p.color
+            );
+
+            registerZone(
+              `planet_${idx}`,
+              px,
+              py,
+              11,
+              `${p.name} (${p.greek})`,
+              `Ecliptic Longitude: ${p.lon.toFixed(1)}°`,
+              `Reconstructed epicyclic gearing on the front face modeled the synodic loops and retrograde motion of the five classical planets visible to the naked eye.`
+            );
+          });
+        }
+
+        // 5. SUN POINTER (GOLDEN RADIANT DISC)
+        const sunRad = degToRad(astro.sunDeg);
+        const rSunTip = rZodiacInner - 2;
+        const sunOrbX = cx + Math.cos(sunRad) * (radius * 0.56);
+        const sunOrbY = cy + Math.sin(sunRad) * (radius * 0.56);
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sunRad) * rSunTip, cy + Math.sin(sunRad) * rSunTip);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Golden Sun Emblem
+        const sunGrad = ctx.createRadialGradient(sunOrbX, sunOrbY, 2, sunOrbX, sunOrbY, 13);
+        sunGrad.addColorStop(0, '#fffbeb');
+        sunGrad.addColorStop(0.5, '#fbbf24');
+        sunGrad.addColorStop(1, '#b45309');
+        ctx.beginPath();
+        ctx.arc(sunOrbX, sunOrbY, 12, 0, Math.PI * 2);
+        ctx.fillStyle = sunGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        registerZone(
+          'sun_pointer',
+          sunOrbX,
+          sunOrbY,
+          16,
+          'Solar Pointer (ΗΛΙΟΣ)',
+          `Mean Solar Longitude: ${astro.sunDeg.toFixed(1)}°`,
+          'Indicates the Sun’s position along the Zodiac and the corresponding day on the outer 365-day Egyptian civil calendar ring.'
+        );
+
+        // 6. MOON POINTER WITH ROTATING HALF-SILVERED / HALF-BLACK PHASE SPHERE
+        const moonRad = degToRad(astro.trueMoonDeg);
+        const rMoonTip = rZodiacOuter - 4;
+        const moonSphereX = cx + Math.cos(moonRad) * (radius * 0.45);
+        const moonSphereY = cy + Math.sin(moonRad) * (radius * 0.45);
+
+        // Silver-bronze lunar hand
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(moonRad) * rMoonTip, cy + Math.sin(moonRad) * rMoonTip);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Lunar Phase Sphere (Mechanically rotated by differential gear b3/e2!)
+        drawLunarPhaseSphere(moonSphereX, moonSphereY, 12.5, astro.phaseDeg, moonRad);
+
+        registerZone(
+          'moon_pointer',
+          moonSphereX,
+          moonSphereY,
+          16,
+          'Lunar Pointer & Phase Sphere (ΣΕΛΗΝΗ)',
+          `True Longitude: ${astro.trueMoonDeg.toFixed(1)}° • Illumination: ${Math.round(astro.illumination * 100)}%`,
+          'Driven by the epicyclic pin-and-slot gear train to simulate Hipparchus’s variable lunar velocity, while a bevel/differential gear rotates the half-silvered sphere to display exact Moon phases.'
+        );
+
+        // Center Cap Boss
+        ctx.beginPath();
+        ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+        ctx.fillStyle = '#c49a52';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#1f1a12';
+        ctx.fill();
+
+        // Register Dial Ring Zones
+        registerZone(
+          'egypt_ring',
+          cx + Math.cos(degToRad(180)) * ((rEgyptOuter + rEgyptInner) / 2),
+          cy + Math.sin(degToRad(180)) * ((rEgyptOuter + rEgyptInner) / 2),
+          22,
+          'Egyptian Calendar Ring (365 Days)',
+          `${astro.egyptDayInMonth} ${astro.egyptMonth.greek} (${astro.egyptMonth.english})`,
+          'Removable bronze ring engraved with 365 daily holes and 12 Egyptian months + 5 epagomenal days. Every 4 years, operators lifted and shifted it by 1 hole to account for leap years.'
+        );
+
+        registerZone(
+          'zodiac_ring',
+          cx + Math.cos(degToRad(0)) * ((rZodiacOuter + rZodiacInner) / 2),
+          cy + Math.sin(degToRad(0)) * ((rZodiacOuter + rZodiacInner) / 2),
+          22,
+          'Greek Zodiac Dial (360 Degrees)',
+          'Ecliptic Coordinate Scale',
+          'Divided into 360 single-degree increments across the 12 Greek constellations, tracking the true celestial longitudes of the Sun, Moon, and planets.'
+        );
+
+        ctx.restore();
+      }
+
+      function drawLunarPhaseSphere(x, y, r, phaseDeg, pointerRad) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(pointerRad + Math.PI / 2);
+
+        // Dark basalt hemisphere
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#181b20';
+        ctx.fill();
+
+        // Illuminated silver hemisphere (projected terminator ellipse)
+        const rad = (phaseDeg * Math.PI) / 180;
+        const cosP = Math.cos(rad);
+        ctx.beginPath();
+        if (phaseDeg <= 180) {
+          // Waxing (right side lit)
+          ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
+          ctx.ellipse(0, 0, Math.abs(cosP) * r, r, 0, Math.PI / 2, -Math.PI / 2, cosP > 0);
+        } else {
+          // Waning (left side lit)
+          ctx.arc(0, 0, r, Math.PI / 2, -Math.PI / 2, false);
+          ctx.ellipse(0, 0, Math.abs(cosP) * r, r, 0, -Math.PI / 2, Math.PI / 2, cosP > 0);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fill();
+
+        // Rim ring
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.strokeStyle = '#d4a656';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // --- DRAW BACK FACEPLATE (METONIC SPIRAL, SAROS ECLIPSE DIAL & SUB-DIALS) ---
+      function drawBackFaceplate(cx, cy, radius, astro) {
+        ctx.save();
+        const isGreek = state.language === 'greek';
+
+        // Rectangular Backplate Frame
+        const boxW = radius * 2.16;
+        const boxH = radius * 2.34;
+        ctx.fillStyle = '#151b19';
+        ctx.strokeStyle = 'rgba(196, 154, 82, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        const upperCy = cy - radius * 0.52;
+        const lowerCy = cy + radius * 0.52;
+        const spiralOuterR = radius * 0.47;
+        const spiralInnerR = radius * 0.17;
+
+        // 1. UPPER SPIRAL DIAL: 19-YEAR METONIC CALENDAR (5 TURNS = 235 MONTHS)
+        drawSpiralDial({
+          cx,
+          cy: upperCy,
+          rOuter: spiralOuterR,
+          rInner: spiralInnerR,
+          turns: 5,
+          totalCells: 235,
+          currentPos: astro.metonicMonthFloat,
+          title: isGreek ? 'ΜΕΤΩΝΙΚΟΣ (19 ΕΤΗ • 235 ΜΗΝΕΣ)' : 'METONIC CALENDAR (19 YR • 235 MO)',
+          isSaros: false
+        });
+
+        registerZone(
+          'metonic_dial',
+          cx,
+          upperCy,
+          spiralOuterR * 0.7,
+          'Metonic 19-Year Calendar Spiral',
+          `Month ${astro.metonicMonthIdx + 1} of 235 (Year ${astro.metonicYear}/19)`,
+          'A 5-turn Archimedes spiral divided into 235 lunar months (19 solar years). A sliding pin follower rides inside the groove to point to the exact lunar month name.'
+        );
+
+        // 2. UPPER-RIGHT SUB-DIAL: OLYMPIAD 4-YEAR GAMES DIAL
+        const olyCx = cx + radius * 0.74;
+        const olyCy = upperCy - radius * 0.24;
+        const olyR = radius * 0.21;
+        drawSubDial({
+          cx: olyCx,
+          cy: olyCy,
+          r: olyR,
+          segments: isGreek ? ['ΙΣΘΜΙΑ', 'ΟΛΥΜΠΙΑ', 'ΝΕΜΕΑ', 'ΠΥΘΙΑ'] : ['ISTHMIA', 'OLYMPIA', 'NEMEA', 'PYTHIA'],
+          pointerAngleDeg: (astro.olympiadFloat / 4) * 360,
+          label: isGreek ? 'ΟΛΥΜΠΙΑΣ' : 'OLYMPIAD'
+        });
+
+        registerZone(
+          'olympiad_dial',
+          olyCx,
+          olyCy,
+          olyR,
+          'Olympiad Panhellenic Games Dial',
+          `Year ${astro.olympiad.year}: ${astro.olympiad.label}`,
+          'Tracks the 4-year cycle of the sacred Greek Crown Games: Olympia, Pythia (Delphi), Isthmia (Corinth), Nemea, and Naa (Dodona).'
+        );
+
+        // 3. UPPER-LEFT SUB-DIAL: CALLIPPIC 76-YEAR CYCLE DIAL
+        const calCx = cx - radius * 0.74;
+        const calCy = upperCy - radius * 0.24;
+        const calR = radius * 0.21;
+        drawSubDial({
+          cx: calCx,
+          cy: calCy,
+          r: calR,
+          segments: ['I (19y)', 'II (38y)', 'III (57y)', 'IV (76y)'],
+          pointerAngleDeg: ((astro.callippicQuad - 1 + astro.metonicMonthFloat / 235) / 4) * 360,
+          label: isGreek ? 'ΚΑΛΛΙΠΠΟΣ' : 'CALLIPPIC'
+        });
+
+        registerZone(
+          'callippic_dial',
+          calCx,
+          calCy,
+          calR,
+          'Callippic 76-Year Refinement Dial',
+          `Metonic Cycle ${astro.callippicQuad} of 4`,
+          'Four Metonic cycles equal 76 years (940 lunar months), correcting the slight 1-day drift of the 19-year Metonic calendar.'
+        );
+
+        // 4. LOWER SPIRAL DIAL: 223-MONTH SAROS ECLIPSE PREDICTION DIAL (4 TURNS)
+        drawSpiralDial({
+          cx,
+          cy: lowerCy,
+          rOuter: spiralOuterR,
+          rInner: spiralInnerR,
+          turns: 4,
+          totalCells: 223,
+          currentPos: astro.sarosMonthFloat,
+          title: isGreek ? 'ΣΑΡΟΣ (223 ΜΗΝΕΣ • ΕΚΛΕΙΨΕΙΣ)' : 'SAROS ECLIPSE DIAL (223 MONTHS)',
+          isSaros: true
+        });
+
+        registerZone(
+          'saros_dial',
+          cx,
+          lowerCy,
+          spiralOuterR * 0.7,
+          'Saros Eclipse Prediction Spiral (223 Months)',
+          `Saros Month ${astro.sarosMonthIdx + 1} of 223`,
+          'A 4-turn spiral encoding 18 years, 11 days, and 8 hours. Engraved glyphs mark predicted Solar (Η = Helios) and Lunar (Σ = Selene) eclipses along with the hour of day.'
+        );
+
+        // 5. LOWER-RIGHT SUB-DIAL: EXELIGMOS 54-YEAR TRIPLE-SAROS DIAL
+        const exeCx = cx + radius * 0.74;
+        const exeCy = lowerCy + radius * 0.24;
+        const exeR = radius * 0.21;
+        drawSubDial({
+          cx: exeCx,
+          cy: exeCy,
+          r: exeR,
+          segments: isGreek ? ['0 ΩΡ', 'Η (8h)', 'ΙΣΤ (16h)'] : ['0 HR', '+8 HR', '+16 HR'],
+          pointerAngleDeg: ((astro.exeligmosHours / 8 + astro.sarosMonthFloat / 223) / 3) * 360,
+          label: isGreek ? 'ΕΞΕΛΙΓΜΟΣ' : 'EXELIGMOS'
+        });
+
+        registerZone(
+          'exeligmos_dial',
+          exeCx,
+          exeCy,
+          exeR,
+          'Exeligmos 54-Year Eclipse Shift Dial',
+          `Current Time Shift: +${astro.exeligmosHours} Hours`,
+          'Because one Saros cycle is 223 months plus ~8 hours, each successive Saros shifts eclipse times westward by 8 hours. Three Saros cycles (54 years) return eclipses to the same longitude.'
+        );
+
+        ctx.restore();
+      }
+
+      function drawSpiralDial({ cx, cy, rOuter, rInner, turns, totalCells, currentPos, title, isSaros }) {
+        ctx.save();
+
+        // Dial backing plate
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuter + 6, 0, Math.PI * 2);
+        ctx.fillStyle = createBronzeGradient(cx, cy, rOuter + 6);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#c49a52';
+        ctx.stroke();
+
+        // Draw Spiral Groove & Cell Divisions
+        const steps = totalCells;
+        for (let i = 0; i < steps; i++) {
+          const t0 = i / steps;
+          const t1 = (i + 1) / steps;
+          const angle0 = t0 * turns * Math.PI * 2 - Math.PI / 2;
+          const angle1 = t1 * turns * Math.PI * 2 - Math.PI / 2;
+
+          const r0Outer = rOuter - t0 * (rOuter - rInner);
+          const r1Outer = rOuter - t1 * (rOuter - rInner);
+          const bandWidth = (rOuter - rInner) / turns;
+          const r0Inner = r0Outer - bandWidth;
+          const r1Inner = r1Outer - bandWidth;
+
+          // Highlight active cell
+          const isCurrent = Math.floor(currentPos) === i;
+          const eclipseInfo = isSaros ? SAROS_ECLIPSES.get(i) : null;
+
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle0) * r0Inner, cy + Math.sin(angle0) * r0Inner);
+          ctx.lineTo(cx + Math.cos(angle0) * r0Outer, cy + Math.sin(angle0) * r0Outer);
+          ctx.lineTo(cx + Math.cos(angle1) * r1Outer, cy + Math.sin(angle1) * r1Outer);
+          ctx.lineTo(cx + Math.cos(angle1) * r1Inner, cy + Math.sin(angle1) * r1Inner);
+          ctx.closePath();
+
+          if (isCurrent) {
+            ctx.fillStyle = eclipseInfo ? 'rgba(239, 68, 68, 0.7)' : 'rgba(243, 214, 146, 0.55)';
+          } else if (eclipseInfo) {
+            ctx.fillStyle = eclipseInfo.type === 'Η' ? 'rgba(217, 119, 6, 0.36)' : 'rgba(59, 130, 246, 0.28)';
+          } else {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(20, 30, 27, 0.75)' : 'rgba(30, 42, 38, 0.75)';
+          }
+
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(196, 154, 82, 0.22)';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+
+          // Draw Saros Eclipse Glyph ('Η' for Solar, 'Σ' for Lunar in Greek; 'SOL' / 'LUN' in English)
+          if (eclipseInfo && bandWidth > 9) {
+            const midA = (angle0 + angle1) / 2;
+            const midR = (r0Outer + r0Inner) / 2;
+            const gx = cx + Math.cos(midA) * midR;
+            const gy = cy + Math.sin(midA) * midR;
+            const isGreek = state.language === 'greek';
+            const glyphText = isGreek
+              ? eclipseInfo.type
+              : eclipseInfo.type === 'Η'
+                ? 'SOL'
+                : 'LUN';
+            drawEngravedText(
+              glyphText,
+              gx,
+              gy,
+              midA + Math.PI / 2,
+              `700 ${Math.max(6.5, Math.round(bandWidth * (isGreek ? 0.58 : 0.36)))}px Cinzel, serif`,
+              eclipseInfo.type === 'Η' ? '#fde68a' : '#bae6fd'
+            );
+          }
+        }
+
+        // Rotating Slotted Pointer Arm + Sliding Pin Follower
+        const tCur = currentPos / totalCells;
+        const curAngle = tCur * turns * Math.PI * 2 - Math.PI / 2;
+        const bandWidth = (rOuter - rInner) / turns;
+        const followerR = rOuter - tCur * (rOuter - rInner) - bandWidth * 0.5;
+
+        // Slotted bronze pointer arm
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(curAngle) * (rOuter + 4), cy + Math.sin(curAngle) * (rOuter + 4));
+        ctx.strokeStyle = '#f3d692';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Sliding Pin Follower Jewel inside spiral track
+        const fx = cx + Math.cos(curAngle) * followerR;
+        const fy = cy + Math.sin(curAngle) * followerR;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Center Hub
+        ctx.beginPath();
+        ctx.arc(cx, cy, rInner * 0.72, 0, Math.PI * 2);
+        ctx.fillStyle = '#1b2220';
+        ctx.fill();
+        ctx.strokeStyle = '#c49a52';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Title Banner
+        drawEngravedText(
+          title,
+          cx,
+          cy + rOuter + 17,
+          0,
+          `700 ${Math.max(8, Math.round(rOuter * 0.075))}px Cinzel, serif`,
+          '#e3c178'
+        );
+
+        ctx.restore();
+      }
+
+      function drawSubDial({ cx, cy, r, segments, pointerAngleDeg, label }) {
+        ctx.save();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = createBronzeGradient(cx, cy, r);
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#c49a52';
+        ctx.stroke();
+
+        const n = segments.length;
+        for (let i = 0; i < n; i++) {
+          const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r);
+          ctx.strokeStyle = 'rgba(227, 193, 120, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          const midA = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
+          const tx = cx + Math.cos(midA) * (r * 0.62);
+          const ty = cy + Math.sin(midA) * (r * 0.62);
+          drawEngravedText(
+            segments[i],
+            tx,
+            ty,
+            0,
+            `700 ${Math.max(7, Math.round(r * 0.17))}px Cinzel, serif`,
+            '#f3d692'
+          );
+        }
+
+        // Sub-dial Pointer
+        const pRad = degToRad(pointerAngleDeg);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(pRad) * (r * 0.85), cy + Math.sin(pRad) * (r * 0.85));
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#e3c178';
+        ctx.fill();
+
+        drawEngravedText(
+          label,
+          cx,
+          cy + r + 12,
+          0,
+          `700 ${Math.max(7, Math.round(r * 0.19))}px Cinzel, serif`,
+          '#d4a656'
+        );
+
+        ctx.restore();
+      }
+
+      // --- DRAW INTERNAL BRONZE GEAR TRAIN (X-RAY / CUTAWAY VIEW) ---
+      function drawGearWheel({ cx, cy, rOuter, teeth, angleRad, spokes = 4, color = '#9e7b43', highlight = false }) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+
+        const toothDepth = Math.min(8, Math.max(3.5, (2 * Math.PI * rOuter) / (teeth * 2.1)));
+        const rRoot = rOuter - toothDepth;
+
+        // Triangular gear teeth (authentic ancient Greek 60-degree triangular tooth profile!)
+        ctx.beginPath();
+        for (let i = 0; i < teeth; i++) {
+          const a0 = (i / teeth) * Math.PI * 2;
+          const aMid = ((i + 0.5) / teeth) * Math.PI * 2;
+          const a1 = ((i + 1) / teeth) * Math.PI * 2;
+
+          if (i === 0) {
+            ctx.moveTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
+          } else {
+            ctx.lineTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
+          }
+          ctx.lineTo(Math.cos(aMid) * rOuter, Math.sin(aMid) * rOuter);
+          ctx.lineTo(Math.cos(a1) * rRoot, Math.sin(a1) * rRoot);
+        }
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = highlight ? 1.5 : 0.9;
+        ctx.strokeStyle = highlight ? '#fde68a' : 'rgba(20, 16, 10, 0.85)';
+        ctx.stroke();
+
+        // Cut out spokes for realism
+        if (spokes > 0 && rRoot > 18) {
+          const rRimInner = rRoot * 0.78;
+          const rHub = Math.max(8, rRoot * 0.24);
+          ctx.globalCompositeOperation = 'destination-out';
+          for (let s = 0; s < spokes; s++) {
+            const sa0 = (s / spokes) * Math.PI * 2 + 0.16;
+            const sa1 = ((s + 1) / spokes) * Math.PI * 2 - 0.16;
+            ctx.beginPath();
+            ctx.arc(0, 0, rRimInner, sa0, sa1, false);
+            ctx.arc(0, 0, rHub, sa1, sa0, true);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+
+          // Redraw spoke outlines
+          ctx.strokeStyle = 'rgba(243, 214, 146, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, rRimInner, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Center arbor axle
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#e3c178';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#111';
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawInternalGearTrain(cx, cy, radius, astro) {
+        ctx.save();
+
+        // X-Ray Ghost Outline of Mechanism Case
+        const boxW = radius * 2.16;
+        const boxH = radius * 2.34;
+        ctx.strokeStyle = 'rgba(196, 154, 82, 0.25)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+        ctx.setLineDash([]);
+
+        const yearAngle = (state.daysElapsed / TROPICAL_YEAR) * Math.PI * 2;
+        const siderealMoonAngle = (state.daysElapsed / SIDEREAL_MONTH) * Math.PI * 2;
+        const sarosAngle = (state.daysElapsed / (SYNODIC_MONTH * 223)) * Math.PI * 2;
+        const metonicAngle = (state.daysElapsed / (SYNODIC_MONTH * 235)) * Math.PI * 2;
+
+        // 1. METONIC GEAR TRAIN (Upper Left/Center: Gears l1, m1, n1)
+        const metX = cx - radius * 0.36;
+        const metY = cy - radius * 0.56;
+        drawGearWheel({
+          cx: metX,
+          cy: metY,
+          rOuter: radius * 0.32,
+          teeth: 53,
+          angleRad: metonicAngle * 5,
+          spokes: 4,
+          color: '#395b50'
+        });
+
+        // 2. SAROS ECLIPSE GEAR TRAIN (Lower Left: Gears e3, f1, g1)
+        const sarX = cx - radius * 0.36;
+        const sarY = cy + radius * 0.58;
+        drawGearWheel({
+          cx: sarX,
+          cy: sarY,
+          rOuter: radius * 0.35,
+          teeth: 54,
+          angleRad: -sarosAngle * 4,
+          spokes: 4,
+          color: '#345349'
+        });
+
+        // Intermediate Idler Gear c1/d1
+        const idlerX = cx + radius * 0.42;
+        const idlerY = cy - radius * 0.42;
+        drawGearWheel({
+          cx: idlerX,
+          cy: idlerY,
+          rOuter: radius * 0.21,
+          teeth: 38,
+          angleRad: -yearAngle * (223 / 38),
+          spokes: 3,
+          color: '#6e5730'
+        });
+
+        // 3. MAIN DRIVE WHEEL b1 (223 TEETH — Centerpiece of the Mechanism)
+        const b1R = radius * 0.56;
+        drawGearWheel({
+          cx,
+          cy,
+          rOuter: b1R,
+          teeth: 96, // Visually scaled teeth representing the 223-tooth b1 wheel
+          angleRad: yearAngle,
+          spokes: 4,
+          color: '#8c6b32',
+          highlight: true
+        });
+
+        // Crown Input Pinion a1 (Meshing with b1 from the right side crank)
+        const crownX = cx + b1R + 10;
+        ctx.fillStyle = '#d4a656';
+        ctx.fillRect(crownX - 5, cy - 22, 10, 44);
+        ctx.strokeStyle = '#1a150c';
+        ctx.strokeRect(crownX - 5, cy - 22, 10, 44);
+
+        // 4. EPICYCLIC PIN-AND-SLOT LUNAR ANOMALY MECHANISM (Mounted on back of b1)
+        const epiOrbitR = b1R * 0.42;
+        const carrierX = cx + Math.cos(yearAngle) * epiOrbitR;
+        const carrierY = cy + Math.sin(yearAngle) * epiOrbitR;
+
+        // Lower epicyclic gear k1 (drives pin)
+        const k1Angle = siderealMoonAngle;
+        drawGearWheel({
+          cx: carrierX,
+          cy: carrierY,
+          rOuter: radius * 0.22,
+          teeth: 32,
+          angleRad: k1Angle,
+          spokes: 0,
+          color: 'rgba(180, 130, 56, 0.92)',
+          highlight: true
+        });
+
+        // Offset upper epicyclic gear k2 (slotted wheel shifted by 1.1mm historical eccentricity)
+        const offsetDist = state.useLunarAnomaly ? 11 : 0;
+        const k2X = carrierX + Math.cos(yearAngle + Math.PI / 2) * offsetDist;
+        const k2Y = carrierY + Math.sin(yearAngle + Math.PI / 2) * offsetDist;
+
+        drawGearWheel({
+          cx: k2X,
+          cy: k2Y,
+          rOuter: radius * 0.20,
+          teeth: 30,
+          angleRad: k1Angle + (state.useLunarAnomaly ? 0.12 * Math.sin(astro.anomalyRad) : 0),
+          spokes: 0,
+          color: 'rgba(56, 135, 112, 0.88)',
+          highlight: true
+        });
+
+        // Draw the famous Pin-and-Slot engagement!
+        const pinR = radius * 0.13;
+        const pinX = carrierX + Math.cos(k1Angle) * pinR;
+        const pinY = carrierY + Math.sin(k1Angle) * pinR;
+
+        // Slot cut into k2
+        ctx.save();
+        ctx.translate(k2X, k2Y);
+        ctx.rotate(k1Angle);
+        ctx.fillStyle = '#0d1115';
+        ctx.fillRect(pinR - 14, -3.5, 28, 7);
+        ctx.restore();
+
+        // Engaging bronze pin from k1
+        ctx.beginPath();
+        ctx.arc(pinX, pinY, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Callout Annotation Labels
+        const isGreek = state.language === 'greek';
+        drawEngravedText(
+          isGreek ? 'ΤΡΟΧΟΣ b1 (223 ΟΔΟΝΤΕΣ)' : 'b1 MAIN DRIVE WHEEL (223 TEETH)',
+          cx,
+          cy + b1R + 18,
+          0,
+          '700 10px Cinzel, serif',
+          '#f3d692'
+        );
+        drawEngravedText(
+          isGreek ? 'ΕΠΙΚΥΚΛΙΟΙ ΤΡΟΧΟΙ (k1 / k2)' : 'PIN-AND-SLOT EPICYCLIC PAIR (k1 / k2)',
+          k2X,
+          k2Y - radius * 0.25,
+          0,
+          '700 9px Cinzel, serif',
+          '#6ee7b7'
+        );
+        drawEngravedText(
+          isGreek ? 'ΜΕΤΩΝΙΚΟΣ ΜΗΧΑΝΙΣΜΟΣ' : 'METONIC TRAIN',
+          metX,
+          metY - radius * 0.36,
+          0,
+          '700 9px Cinzel, serif',
+          '#cbd5e1'
+        );
+        drawEngravedText(
+          isGreek ? 'ΜΗΧΑΝΙΣΜΟΣ ΣΑΡΟΥ' : 'SAROS ECLIPSE TRAIN',
+          sarX,
+          sarY + radius * 0.40,
+          0,
+          '700 9px Cinzel, serif',
+          '#cbd5e1'
+        );
+
+        // Interactive Hover Zones for Gears
+        registerZone(
+          'gear_b1',
+          cx,
+          cy,
+          b1R * 0.35,
+          'Main Drive Wheel b1 (223 Teeth)',
+          'Largest Surviving Gear in the Mechanism',
+          'Driven directly by the side crown gear a1, wheel b1 rotates once per tropical year and carries the epicyclic lunar train on its spokes.'
+        );
+
+        registerZone(
+          'gear_pin_slot',
+          k2X,
+          k2Y,
+          radius * 0.22,
+          'Epicyclic Pin-and-Slot Mechanism (Gears k1 & k2)',
+          state.useLunarAnomaly ? 'Lunar Anomaly Active (Apogee / Perigee)' : 'Lunar Anomaly Disabled (Uniform Motion)',
+          'Two gears mounted on slightly offset axes (1.1 mm apart) are linked by a pin sliding in a radial slot. As they turn, the angular velocity speeds up and slows down once per anomalistic month (27.55 days), modeling Hipparchus’s lunar theory.'
+        );
+
+        registerZone(
+          'gear_saros',
+          sarX,
+          sarY,
+          radius * 0.3,
+          'Saros Eclipse Gear Train (Gears e3–g1)',
+          '223-Month Eclipse Cycle Reduction',
+          'Steps down the main drive motion to turn the lower back Saros pointer once every 223 synodic months (6,585.32 days).'
+        );
+
+        ctx.restore();
+      }
+
+      // --- UPDATE HTML TELEMETRY & READOUTS ---
+      function updateReadouts(astro) {
+        const civ = daysToCivilDate(state.daysElapsed);
+        const isGreek = state.language === 'greek';
+
+        document.getElementById('readoutCivilDate').textContent = formatCivilDate(civ);
+        document.getElementById('readoutLanguageBadge').textContent = isGreek ? 'GREEK DIAL' : 'ENGLISH DIAL';
+
+        document.getElementById('readoutDate').textContent = isGreek
+          ? `Egyptian: ${astro.egyptDayInMonth} ${astro.egyptMonth.greek} (${astro.egyptMonth.english})`
+          : `Egyptian: ${astro.egyptDayInMonth} ${astro.egyptMonth.english} (${astro.egyptMonth.greek})`;
+
+        const zIdx = Math.floor(astro.sunDeg / 30);
+        const zDeg = (astro.sunDeg % 30).toFixed(1);
+        const zObj = ZODIAC_SIGNS[zIdx];
+        document.getElementById('readoutZodiac').textContent = isGreek
+          ? `Sun: ${zDeg}° ${zObj.greek} (${zObj.english}) ${zObj.symbol}`
+          : `Sun: ${zDeg}° ${zObj.english} (${zObj.greek}) ${zObj.symbol}`;
+
+        // Sync Right-Hand Date Inputs (only when user is not actively typing in them)
+        const yearInput = document.getElementById('inputYear');
+        const monthInput = document.getElementById('inputMonth');
+        const dayInput = document.getElementById('inputDay');
+        const eraBtn = document.getElementById('btnToggleEra');
+        const picker = document.getElementById('nativeDatePicker');
+
+        if (document.activeElement !== yearInput) yearInput.value = civ.displayYear;
+        if (document.activeElement !== monthInput) monthInput.value = civ.month;
+        if (document.activeElement !== dayInput) dayInput.value = civ.day;
+        eraBtn.textContent = civ.isBCE ? 'BCE' : 'CE';
+
+        if (!civ.isBCE && civ.displayYear >= 1000 && civ.displayYear <= 9999 && document.activeElement !== picker) {
+          const yyyy = String(civ.displayYear).padStart(4, '0');
+          const mm = String(civ.month).padStart(2, '0');
+          const dd = String(civ.day).padStart(2, '0');
+          picker.value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Crank Turns, Angle & Epoch Offset
+        const turns = state.daysElapsed / TROPICAL_YEAR;
+        const angleDeg = (((turns % 1) + 1) % 1) * 360;
+        const roundedDays = Math.round(state.daysElapsed);
+        document.getElementById('crankTurnsReadout').textContent = `${turns >= 0 ? '+' : ''}${turns.toFixed(2)} rev`;
+        document.getElementById('crankAngleReadout').textContent = `${angleDeg.toFixed(1)}°`;
+        document.getElementById('epochDaysReadout').textContent = `${roundedDays >= 0 ? '+' : ''}${roundedDays.toLocaleString()} d`;
+
+        // Lunar Phase & Speed
+        let phaseName = 'Waxing Crescent';
+        if (astro.phaseDeg < 12 || astro.phaseDeg > 348) phaseName = 'New Moon';
+        else if (astro.phaseDeg < 78) phaseName = 'Waxing Crescent';
+        else if (astro.phaseDeg < 102) phaseName = 'First Quarter';
+        else if (astro.phaseDeg < 168) phaseName = 'Waxing Gibbous';
+        else if (astro.phaseDeg < 192) phaseName = 'Full Moon';
+        else if (astro.phaseDeg < 258) phaseName = 'Waning Gibbous';
+        else if (astro.phaseDeg < 282) phaseName = 'Last Quarter';
+        else phaseName = 'Waning Crescent';
+
+        document.getElementById('telMoonPhase').textContent =
+          `${phaseName} (${Math.round(astro.illumination * 100)}%)`;
+        const speedTag = astro.lunarSpeed > 13.8 ? 'Perigee • Fast' : astro.lunarSpeed < 12.5 ? 'Apogee • Slow' : 'Mean';
+        document.getElementById('telMoonSpeed').textContent =
+          `${astro.lunarSpeed.toFixed(2)}°/day (${speedTag})`;
+
+        // Metonic & Callippic
+        document.getElementById('telMetonic').textContent =
+          `Year ${astro.metonicYear} / 19 • Mo ${astro.metonicMonthIdx + 1}`;
+        const romans = ['I', 'II', 'III', 'IV'];
+        document.getElementById('telCallippic').textContent =
+          `Callippic Quad: ${romans[astro.callippicQuad - 1]} / IV`;
+
+        // Saros & Exeligmos
+        document.getElementById('telSaros').textContent =
+          `Month ${astro.sarosMonthIdx + 1} / 223`;
+        document.getElementById('telExeligmos').textContent =
+          `Exeligmos Shift: +${astro.exeligmosHours} Hours`;
+
+        // Olympiad
+        document.getElementById('telOlympiad').textContent =
+          `Year ${astro.olympiad.year}: ${astro.olympiad.label}`;
+        document.getElementById('telNextGames').textContent = astro.olympiad.detail;
+
+        // Eclipse Alert Banner
+        const alertBanner = document.getElementById('eclipseAlertBanner');
+        if (astro.activeEclipse) {
+          alertBanner.classList.remove('hidden');
+          document.getElementById('eclipseAlertText').textContent =
+            `Glyph [${astro.activeEclipse.type}] — ${astro.activeEclipse.label} (${astro.activeEclipse.hour})`;
+        } else {
+          alertBanner.classList.add('hidden');
+        }
+      }
+
+      // --- MAIN ANIMATION & RENDER LOOP ---
+      let lastTimestamp = 0;
+
+      function render(timestamp) {
+        const dt = lastTimestamp ? Math.min(0.1, (timestamp - lastTimestamp) / 1000) : 0;
+        lastTimestamp = timestamp;
+
+        // Smooth animation toward historical preset
+        if (state.targetDays !== null) {
+          const diff = state.targetDays - state.daysElapsed;
+          if (Math.abs(diff) < 0.05) {
+            state.daysElapsed = state.targetDays;
+            state.targetDays = null;
+          } else {
+            state.daysElapsed += diff * Math.min(1, dt * 5.5);
+          }
+        } else if (state.isPlaying && !state.isDraggingCrank) {
+          state.daysElapsed += state.daysPerSecond * dt;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        ctx.clearRect(0, 0, w, h);
+        state.interactiveZones = [];
+
+        const astro = computeAstronomy(state.daysElapsed);
+
+        if (state.viewMode === 'dual' && w >= 780) {
+          const radius = Math.min(w * 0.21, h * 0.39);
+          const leftCx = w * 0.27;
+          const rightCx = w * 0.66;
+          const cy = h * 0.5;
+          drawFrontFaceplate(leftCx, cy, radius, astro);
+          drawBackFaceplate(rightCx, cy, radius, astro);
+          drawSideHandCrank(w, h, rightCx + radius * 1.08);
+        } else {
+          const radius = Math.min(w * 0.36, h * 0.40);
+          const cx = w * 0.45;
+          const cy = h * 0.5;
+
+          if (state.viewMode === 'front') {
+            drawFrontFaceplate(cx, cy, radius, astro);
+          } else if (state.viewMode === 'back') {
+            drawBackFaceplate(cx, cy, radius, astro);
+          } else {
+            drawInternalGearTrain(cx, cy, radius, astro);
+          }
+
+          drawSideHandCrank(w, h, cx + radius * 1.08);
+        }
+
+        updateReadouts(astro);
+        requestAnimationFrame(render);
+      }
+
+      // --- POINTER & HAND CRANK INTERACTION ---
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top,
+          clientX,
+          clientY
+        };
+      }
+
+      function onPointerDown(e) {
+        const pos = getPointerPos(e);
+        const distToCrank = Math.hypot(pos.x - crankGeom.cx, pos.y - crankGeom.cy);
+        if (distToCrank <= crankGeom.r + 28) {
+          state.isDraggingCrank = true;
+          state.isPlaying = false;
+          state.targetDays = null;
+          updatePlayButtonUI();
+          state.lastPointerAngle = Math.atan2(pos.y - crankGeom.cy, pos.x - crankGeom.cx);
+          canvas.style.cursor = 'grabbing';
+        }
+      }
+
+      function onPointerMove(e) {
+        const pos = getPointerPos(e);
+
+        if (state.isDraggingCrank) {
+          const currentAngle = Math.atan2(pos.y - crankGeom.cy, pos.x - crankGeom.cx);
+          let delta = currentAngle - state.lastPointerAngle;
+          if (delta > Math.PI) delta -= Math.PI * 2;
+          if (delta < -Math.PI) delta += Math.PI * 2;
+
+          // 1 full revolution of crank = 1 Tropical Year (365.2422 days)
+          state.daysElapsed += (delta / (Math.PI * 2)) * TROPICAL_YEAR;
+          state.lastPointerAngle = currentAngle;
+          tooltipEl.classList.add('hidden');
+          return;
+        }
+
+        // Check hover zones
+        let found = null;
+        for (let i = state.interactiveZones.length - 1; i >= 0; i--) {
+          const z = state.interactiveZones[i];
+          if (Math.hypot(pos.x - z.x, pos.y - z.y) <= z.r) {
+            found = z;
+            break;
+          }
+        }
+
+        if (found) {
+          canvas.style.cursor = found.id === 'crank' ? 'grab' : 'help';
+          tooltipTitle.textContent = found.title;
+          tooltipSubtitle.textContent = found.subtitle;
+          tooltipBody.textContent = found.body;
+          tooltipEl.classList.remove('hidden');
+
+          const tipX = Math.min(window.innerWidth - 330, pos.clientX + 16);
+          const tipY = Math.min(window.innerHeight - 160, pos.clientY + 16);
+          tooltipEl.style.left = `${Math.max(12, tipX)}px`;
+          tooltipEl.style.top = `${Math.max(12, tipY)}px`;
+        } else {
+          canvas.style.cursor = 'default';
+          tooltipEl.classList.add('hidden');
+        }
+      }
+
+      function onPointerUp() {
+        if (state.isDraggingCrank) {
+          state.isDraggingCrank = false;
+          canvas.style.cursor = 'grab';
+        }
+      }
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+      window.addEventListener('touchmove', onPointerMove, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+
+      // --- UI CONTROLS & PRESET HANDLERS ---
+      function setLanguage(lang) {
+        state.language = lang;
+        document.getElementById('btnLangGreek').classList.toggle('active', lang === 'greek');
+        document.getElementById('btnLangEnglish').classList.toggle('active', lang === 'english');
+      }
+
+      document.getElementById('btnLangGreek').addEventListener('click', () => setLanguage('greek'));
+      document.getElementById('btnLangEnglish').addEventListener('click', () => setLanguage('english'));
+
+      // Date Management Input Handlers
+      function applyCivilInputs() {
+        const y = Math.max(1, Math.min(9999, parseInt(document.getElementById('inputYear').value, 10) || 1));
+        const isBCE = document.getElementById('btnToggleEra').textContent.trim() === 'BCE';
+        const m = parseInt(document.getElementById('inputMonth').value, 10) || 1;
+        const d = Math.max(1, Math.min(31, parseInt(document.getElementById('inputDay').value, 10) || 1));
+        setTargetDays(civilDateToDays(y, isBCE, m, d));
+      }
+
+      document.getElementById('inputYear').addEventListener('change', applyCivilInputs);
+      document.getElementById('inputMonth').addEventListener('change', applyCivilInputs);
+      document.getElementById('inputDay').addEventListener('change', applyCivilInputs);
+
+      document.getElementById('btnToggleEra').addEventListener('click', (e) => {
+        e.target.textContent = e.target.textContent.trim() === 'BCE' ? 'CE' : 'BCE';
+        applyCivilInputs();
+      });
+
+      document.getElementById('nativeDatePicker').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        const [y, m, d] = e.target.value.split('-').map(Number);
+        if (y && m && d) {
+          setTargetDays(civilDateToDays(y, false, m, d));
+        }
+      });
+
+      document.getElementById('toggleSmoothWind').addEventListener('change', (e) => {
+        state.smoothWind = e.target.checked;
+      });
+
+      function setToToday() {
+        const now = new Date();
+        const target = civilDateToDays(now.getFullYear(), false, now.getMonth() + 1, now.getDate());
+        setTargetDays(target);
+      }
+
+      document.getElementById('btnSetToday').addEventListener('click', setToToday);
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        ['btnViewFront', 'btnViewBack', 'btnViewGears', 'btnViewDual'].forEach((id) => {
+          document.getElementById(id).classList.remove('active');
+        });
+        const map = {
+          front: 'btnViewFront',
+          back: 'btnViewBack',
+          gears: 'btnViewGears',
+          dual: 'btnViewDual'
+        };
+        document.getElementById(map[mode]).classList.add('active');
+      }
+
+      document.getElementById('btnViewFront').addEventListener('click', () => setViewMode('front'));
+      document.getElementById('btnViewBack').addEventListener('click', () => setViewMode('back'));
+      document.getElementById('btnViewGears').addEventListener('click', () => setViewMode('gears'));
+      document.getElementById('btnViewDual').addEventListener('click', () => setViewMode('dual'));
+
+      function updatePlayButtonUI() {
+        const btn = document.getElementById('btnPlayPause');
+        const icon = document.getElementById('playIcon');
+        const sub = document.getElementById('playSub');
+        if (state.isPlaying) {
+          btn.classList.add('active');
+          icon.textContent = '⏸ Pause Drive';
+          sub.textContent = 'Running';
+        } else {
+          btn.classList.remove('active');
+          icon.textContent = '▶ Auto-Crank';
+          sub.textContent = 'Motor Off';
+        }
+      }
+
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        state.targetDays = null;
+        updatePlayButtonUI();
+      });
+
+      document.getElementById('btnStepForward').addEventListener('click', () => {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        state.targetDays = state.daysElapsed + 1;
+      });
+
+      document.getElementById('btnStepBack').addEventListener('click', () => {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        state.targetDays = state.daysElapsed - 1;
+      });
+
+      document.getElementById('btnStepMonth').addEventListener('click', () => {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        state.targetDays = state.daysElapsed + SYNODIC_MONTH;
+      });
+
+      document.getElementById('btnStepYear').addEventListener('click', () => {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        state.targetDays = state.daysElapsed + TROPICAL_YEAR;
+      });
+
+      document.getElementById('btnLeapAdjust').addEventListener('click', () => {
+        state.leapOffsetDays = (state.leapOffsetDays + 1) % 365;
+      });
+
+      const speedSlider = document.getElementById('speedSlider');
+      speedSlider.addEventListener('input', (e) => {
+        state.daysPerSecond = Number(e.target.value);
+        document.getElementById('speedLabel').textContent = `${state.daysPerSecond} days / sec`;
+      });
+
+      document.getElementById('toggleLunarAnomaly').addEventListener('change', (e) => {
+        state.useLunarAnomaly = e.target.checked;
+      });
+
+      document.getElementById('togglePlanets').addEventListener('change', (e) => {
+        state.showPlanets = e.target.checked;
+      });
+
+      // Historical Presets
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          state.isPlaying = false;
+          updatePlayButtonUI();
+
+          if (preset === 'today') {
+            setToToday();
+          } else if (preset === 'eclipse205') {
+            setTargetDays(0); // Epoch 0 = May 15, 205 BCE Solar Eclipse
+          } else if (preset === 'discovery1900') {
+            setTargetDays(civilDateToDays(1900, false, 5, 17)); // Sponge divers discover wreck May 17, 1900
+          } else if (preset === 'eclipse2026') {
+            setTargetDays(civilDateToDays(2026, false, 8, 12)); // Total Solar Eclipse of Aug 12, 2026
+          } else if (preset === 'sarosJump') {
+            // Jump forward exactly 1 Saros Cycle (223 synodic months = 6585.32 days)
+            setTargetDays(state.daysElapsed + SYNODIC_MONTH * 223);
+          }
+        });
+      });
+
+      // Start Simulator Loop
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        requestAnimationFrame(render);
+      });
+    })();
+  </script>
+</body>
+</html>
