@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vellum — EPUB E-Reader, NLP Director &amp; Three.js Stage</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JSZip for in-browser EPUB extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Compromise.js for fast client-side NLP & Named Entity Recognition -->
+  <script src="https://cdn.jsdelivr.net/npm/compromise@14.20.0/builds/compromise.min.js" crossorigin="anonymous"></script>
+
+  <!-- Three.js r187 Import Map (works directly in modern browsers without a bundler) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "sentiment": "https://esm.sh/sentiment@5.0.2"
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Inter for UI, Literata for comfortable editorial reading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Literata', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Theme CSS Variables for Light, Sepia, and Dark editorial themes */
+    :root {
+      --bg-app: #faf9f6;
+      --bg-surface: #ffffff;
+      --bg-surface-muted: #f2efe9;
+      --border-subtle: #e5e0d5;
+      --text-primary: #1f1d1a;
+      --text-secondary: #5c564c;
+      --text-muted: #8a8275;
+      --accent: #b45309;
+      --accent-hover: #92400e;
+      --accent-soft: rgba(180, 83, 9, 0.12);
+      --highlight-bg: #fef3c7;
+      --highlight-border: #d97706;
+      --highlight-text: #1f1d1a;
+    }
+
+    [data-theme="sepia"] {
+      --bg-app: #f4ecd8;
+      --bg-surface: #fbf6e9;
+      --bg-surface-muted: #ebe1c8;
+      --border-subtle: #dcd0b3;
+      --text-primary: #3b2f21;
+      --text-secondary: #63523d;
+      --text-muted: #8c785d;
+      --accent: #9a3412;
+      --accent-hover: #7c2d12;
+      --accent-soft: rgba(154, 52, 18, 0.12);
+      --highlight-bg: #fde68a;
+      --highlight-border: #b45309;
+      --highlight-text: #291d0f;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #141416;
+      --bg-surface: #1c1c1f;
+      --bg-surface-muted: #26262a;
+      --border-subtle: #2f2f35;
+      --text-primary: #eceae4;
+      --text-secondary: #a8a49c;
+      --text-muted: #73706a;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --highlight-bg: rgba(245, 158, 11, 0.18);
+      --highlight-border: #f59e0b;
+      --highlight-text: #ffffff;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .surface-muted {
+      background-color: var(--bg-surface-muted);
+      border-color: var(--border-subtle);
+    }
+
+    .text-theme-primary { color: var(--text-primary); }
+    .text-theme-secondary { color: var(--text-secondary); }
+    .text-theme-muted { color: var(--text-muted); }
+    .border-theme { border-color: var(--border-subtle); }
+    .accent-bg { background-color: var(--accent); color: #ffffff; }
+    .accent-bg:hover { background-color: var(--accent-hover); }
+    .accent-text { color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+
+    /* Reader Paragraph Styling & Active Spoken Highlight */
+    .reader-paragraph {
+      position: relative;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 0.65rem;
+      border-radius: 0.65rem;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      line-height: 1.78;
+    }
+
+    .reader-paragraph:hover {
+      background-color: var(--bg-surface-muted);
+    }
+
+    .reader-paragraph.active-spoken {
+      background-color: var(--highlight-bg);
+      border-left-color: var(--highlight-border);
+      color: var(--highlight-text);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Inline NLP Entity Highlights inside Active Paragraph */
+    .ner-person {
+      background: rgba(56, 189, 248, 0.22);
+      border-bottom: 2px solid #0284c7;
+      border-radius: 3px;
+      padding: 0 3px;
+      font-weight: 500;
+    }
+    .ner-place {
+      background: rgba(52, 211, 153, 0.22);
+      border-bottom: 2px solid #059669;
+      border-radius: 3px;
+      padding: 0 3px;
+      font-weight: 500;
+    }
+    .ner-object {
+      background: rgba(251, 191, 36, 0.25);
+      border-bottom: 2px dotted #d97706;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    /* 3D Entity Floating Labels */
+    .entity-label-3d {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -120%);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.25s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-animate {
+      animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-200 selection:text-amber-950" data-theme="light">
+
+  <!-- Hidden File Input -->
+  <input type="file" id="epub-file-input" accept=".epub,application/epub+zip" class="hidden" />
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="surface-card border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-semibold text-theme-primary mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-theme-secondary mb-6 leading-relaxed">Are you sure?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium surface-muted text-theme-primary hover:opacity-80 transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: UPLOAD & SAVED LIBRARY HOME SCREEN                            -->
+  <!-- ===================================================================== -->
+  <div id="home-view" class="flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <header class="flex items-center justify-between mb-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl accent-bg flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-theme-primary">Vellum <span class="text-xs font-semibold px-2 py-0.5 rounded-full accent-soft-bg accent-text ml-1">3D + NLP</span></h1>
+          <p class="text-xs text-theme-muted">EPUB Reader, Live Entity Visualizer &amp; Native TTS</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 p-1 rounded-xl surface-muted border" role="group" aria-label="Reading Theme">
+        <button data-set-theme="light" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">Light</button>
+        <button data-set-theme="sepia" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">Sepia</button>
+        <button data-set-theme="dark" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">Dark</button>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-10">
+      <section id="drop-zone" class="surface-card border-2 border-dashed rounded-3xl p-8 sm:p-14 text-center cursor-pointer transition-all hover:border-amber-500/70 group relative overflow-hidden">
+        <div id="loading-overlay" class="hidden absolute inset-0 surface-card/95 backdrop-blur-xs z-10 flex flex-col items-center justify-center p-6">
+          <div class="w-10 h-10 border-4 border-amber-500/30 border-t-amber-600 rounded-full animate-spin mb-4"></div>
+          <p id="loading-status" class="text-sm font-semibold text-theme-primary">Unpacking EPUB archive...</p>
+          <p class="text-xs text-theme-muted mt-1">Extracting chapters &amp; indexing paragraphs locally</p>
+        </div>
+
+        <div class="w-16 h-16 mx-auto mb-5 rounded-2xl accent-soft-bg accent-text flex items-center justify-center group-hover:scale-105 transition-transform">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+        </div>
+
+        <h2 class="text-xl sm:text-2xl font-bold text-theme-primary mb-2">Open an EPUB Book</h2>
+        <p class="text-sm text-theme-secondary max-w-md mx-auto mb-6 leading-relaxed">
+          Drag and drop your <span class="font-semibold text-theme-primary">.epub</span> file here. Every spoken paragraph runs local NLP entity extraction to direct a live Three.js 3D scene.
+        </p>
+
+        <button type="button" id="browse-btn" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl accent-bg font-semibold text-sm shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Select .EPUB File
+        </button>
+      </section>
+
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-bold text-theme-primary">Saved Reading Progress</h3>
+            <p class="text-xs text-theme-muted">Re-upload any listed EPUB to automatically resume from your exact paragraph</p>
+          </div>
+          <span id="library-count" class="text-xs font-medium px-2.5 py-1 rounded-full surface-muted text-theme-secondary border">0 books</span>
+        </div>
+
+        <div id="recent-books-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: ACTIVE E-READER, 3D SCENE VISUALIZER & TTS PLAYER             -->
+  <!-- ===================================================================== -->
+  <div id="reader-view" class="hidden flex-col h-screen overflow-hidden">
+
+    <!-- Top Navigation & Progress Header -->
+    <header class="surface-card border-b px-3 sm:px-6 py-2.5 shrink-0 z-30">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <!-- Left: TOC Toggle + Book/Chapter Info -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="toggle-toc-btn" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-primary transition shrink-0" title="Table of Contents" aria-label="Toggle Table of Contents">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
+            </svg>
+          </button>
+
+          <div class="min-w-0">
+            <h1 id="header-book-title" class="text-sm sm:text-base font-bold text-theme-primary truncate">Book Title</h1>
+            <p id="header-chapter-title" class="text-xs text-theme-muted truncate">Chapter 1</p>
+          </div>
+        </div>
+
+        <!-- Center/Right: Progress Badge, 3D Stage Toggle, Appearance, Reset & Upload -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden md:flex flex-col items-end mr-1">
+            <span id="header-progress-text" class="text-xs font-semibold accent-text">0.0% read</span>
+            <span id="header-position-detail" class="text-[11px] text-theme-muted">Ch 1 • ¶ 1</span>
+          </div>
+
+          <!-- Toggle 3D NLP Stage Button -->
+          <button id="toggle-stage-btn" class="px-3 py-2 rounded-xl accent-bg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition" title="Toggle 3D NLP Visualizer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+            <span id="stage-toggle-label">3D Stage: On</span>
+          </button>
+
+          <!-- Appearance Settings Button -->
+          <div class="relative">
+            <button id="toggle-appearance-btn" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-primary transition flex items-center gap-1.5 text-xs font-medium" title="Appearance & Font Size">
+              <span class="font-serif font-bold text-sm">Aa</span>
+            </button>
+
+            <div id="appearance-panel" class="hidden absolute right-0 mt-2 w-64 surface-card border rounded-2xl shadow-xl p-4 z-40">
+              <div class="mb-4">
+                <label class="block text-xs font-semibold text-theme-secondary mb-2">Color Theme</label>
+                <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-muted border">
+                  <button data-set-theme="light" class="theme-btn py-1.5 rounded-lg text-xs font-medium transition">Light</button>
+                  <button data-set-theme="sepia" class="theme-btn py-1.5 rounded-lg text-xs font-medium transition">Sepia</button>
+                  <button data-set-theme="dark" class="theme-btn py-1.5 rounded-lg text-xs font-medium transition">Dark</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label for="font-size-slider" class="text-xs font-semibold text-theme-secondary">Font Size</label>
+                  <span id="font-size-label" class="text-xs font-medium text-theme-muted">19px</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-theme-muted">A</span>
+                  <input id="font-size-slider" type="range" min="15" max="28" step="1" value="19" class="w-full" />
+                  <span class="text-base font-bold text-theme-primary">A</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reset Progress Button -->
+          <button id="reset-progress-btn" class="p-2.5 rounded-xl surface-muted hover:text-red-600 text-theme-secondary transition" title="Reset Reading Progress">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+
+          <!-- Upload Another Book Button -->
+          <button id="upload-another-btn" class="px-3 py-2 rounded-xl surface-muted hover:opacity-85 text-theme-primary text-xs font-semibold flex items-center gap-1.5 border transition">
+            <svg class="w-4 h-4 accent-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="hidden sm:inline">Upload</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full h-1 surface-muted mt-2.5 rounded-full overflow-hidden">
+        <div id="top-progress-bar" class="h-full accent-bg transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Collapsible TOC + Scrollable Editorial Reader + 3D NLP Stage -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+      <!-- Mobile Backdrop for TOC -->
+      <div id="toc-backdrop" class="hidden fixed inset-0 bg-black/40 z-20 lg:hidden"></div>
+
+      <!-- Collapsible Table of Contents Sidebar -->
+      <aside id="toc-sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-72 surface-card border-r flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-250 ease-out shrink-0">
+        <div class="p-4 border-b border-theme flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-theme-muted">Table of Contents</h2>
+            <p id="toc-book-author" class="text-xs text-theme-secondary truncate mt-0.5">Author</p>
+          </div>
+          <button id="close-toc-btn" class="lg:hidden p-1.5 rounded-lg surface-muted text-theme-secondary">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <nav id="toc-list" class="flex-1 overflow-y-auto p-2.5 space-y-1"></nav>
+      </aside>
+
+      <!-- Scrollable Book Reading Viewport -->
+      <main id="reader-scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-10 scroll-smooth min-w-0">
+        <article class="max-w-2xl mx-auto pb-24">
+          <div class="mb-6 pb-4 border-b border-theme">
+            <p id="reader-chapter-kicker" class="text-xs font-semibold uppercase tracking-widest accent-text mb-1.5">Chapter 1 of 1</p>
+            <h2 id="reader-chapter-heading" class="font-serif text-2xl sm:text-3xl font-bold text-theme-primary leading-tight">Chapter Title</h2>
+          </div>
+
+          <!-- Interactive Paragraphs Container -->
+          <div id="chapter-content" class="font-serif text-theme-primary" style="font-size: 19px;"></div>
+
+          <!-- Bottom Chapter Navigation -->
+          <div class="mt-10 pt-6 border-t border-theme flex items-center justify-between gap-4">
+            <button id="bottom-prev-chapter-btn" class="px-4 py-2.5 rounded-xl surface-card border text-sm font-medium text-theme-primary hover:opacity-80 disabled:opacity-40 transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+              Previous Chapter
+            </button>
+            <button id="bottom-next-chapter-btn" class="px-4 py-2.5 rounded-xl surface-card border text-sm font-medium text-theme-primary hover:opacity-80 disabled:opacity-40 transition flex items-center gap-2">
+              Next Chapter
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </article>
+      </main>
+
+      <!-- ================================================================= -->
+      <!-- RIGHT/BOTTOM PANEL: THREE.JS CONTEXT VISUALIZER & NLP DIRECTOR    -->
+      <!-- ================================================================= -->
+      <aside id="stage-panel" class="w-full lg:w-[420px] xl:w-[480px] h-72 sm:h-80 lg:h-auto surface-card border-t lg:border-t-0 lg:border-l flex flex-col shrink-0 relative overflow-hidden">
+        <!-- 3D WebGL Canvas Container -->
+        <div id="three-canvas-wrapper" class="relative flex-1 w-full h-full bg-slate-950 overflow-hidden">
+          <canvas id="three-canvas" class="block w-full h-full outline-none"></canvas>
+          <!-- Projected 3D Entity Labels -->
+          <div id="three-labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+          <!-- Top Floating Mood & Biome Badges -->
+          <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+            <span id="scene-biome-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/80 text-amber-300 border border-amber-500/30 backdrop-blur-md">
+              Scene: Ether Atrium
+            </span>
+            <span id="scene-mood-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/80 text-sky-300 border border-sky-500/30 backdrop-blur-md">
+              Mood: Neutral (0.0)
+            </span>
+          </div>
+
+          <!-- Interactive Hint -->
+          <div class="absolute bottom-2 right-3 text-[10px] text-white/45 pointer-events-none select-none">
+            Drag to orbit • Scroll to zoom
+          </div>
+        </div>
+
+        <!-- NLP Director Prompt & Extracted Entities Drawer -->
+        <div class="p-3.5 sm:p-4 surface-card border-t space-y-2.5 max-h-48 lg:max-h-56 overflow-y-auto shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider accent-text flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              Live Animation Prompt &amp; NLP Context
+            </span>
+            <button id="copy-prompt-btn" class="text-[11px] font-medium px-2 py-0.5 rounded-md surface-muted text-theme-secondary hover:text-theme-primary border transition" title="Copy generated scene description for image/video AI">
+              Copy Prompt
+            </button>
+          </div>
+
+          <!-- Generated Animation / Image Scene Description -->
+          <p id="nlp-scene-description" class="text-xs text-theme-primary leading-relaxed font-medium bg-black/5 dark:bg-white/5 p-2.5 rounded-xl border border-theme">
+            Select or play any paragraph to extract entities and generate a live 3D visual scene description.
+          </p>
+
+          <!-- Extracted Entity Chips (People, Places, Objects, Actions) -->
+          <div id="nlp-entity-chips" class="flex flex-wrap gap-1.5 pt-0.5">
+            <span class="text-[11px] text-theme-muted italic">Waiting for spoken text...</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM DOCKED NATIVE OS TEXT-TO-SPEECH AUDIOBOOK CONTROLLER         -->
+    <!-- =================================================================== -->
+    <footer class="surface-card border-t px-3 sm:px-6 py-3 shrink-0 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <div class="max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
+        <!-- Transport Controls -->
+        <div class="flex items-center justify-center gap-1.5 sm:gap-2">
+          <button id="tts-prev-chapter" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-primary transition" title="Previous Chapter">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <button id="tts-prev-para" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-primary transition" title="Previous Paragraph">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <button id="tts-play-pause" class="px-5 py-2.5 rounded-2xl accent-bg font-semibold text-sm flex items-center gap-2 shadow-md transition min-w-[116px] justify-center" title="Play or Pause Native TTS">
+            <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
+            <span id="play-pause-label">Listen</span>
+          </button>
+
+          <button id="tts-stop" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-secondary transition" title="Stop Playback">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+          </button>
+
+          <button id="tts-next-para" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-primary transition" title="Next Paragraph">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <button id="tts-next-chapter" class="p-2.5 rounded-xl surface-muted hover:opacity-80 text-theme-primary transition" title="Next Chapter">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Voice Selector & Rate / Pitch Controls -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-3 w-full lg:w-auto">
+          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+            <svg class="w-4 h-4 accent-text shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+            <select id="voice-select" aria-label="Select System Voice" class="surface-muted border rounded-xl px-2.5 py-2 text-xs font-medium text-theme-primary max-w-[210px] sm:max-w-[230px] w-full truncate focus:outline-none">
+              <option value="">Loading system voices...</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 surface-muted border rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-theme-muted">Speed</span>
+            <input id="rate-slider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-16 sm:w-20" aria-label="Speech Speed" />
+            <span id="rate-value" class="text-xs font-bold text-theme-primary w-8 text-right">1.0x</span>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-1.5 surface-muted border rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-theme-muted">Pitch</span>
+            <input id="pitch-slider" type="range" min="0.6" max="1.5" step="0.1" value="1.0" class="w-16" aria-label="Speech Pitch" />
+            <span id="pitch-value" class="text-xs font-bold text-theme-primary w-7 text-right">1.0</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION MODULE SCRIPT (EPUB + NLP + THREE.JS + SPEECH SYNTHESIS)  -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import Sentiment from 'sentiment';
+
+    /* -------------------------------------------------------------------
+     * 1. STORAGE KEYS & APPLICATION STATE
+     * ------------------------------------------------------------------- */
+    const STORAGE_KEYS = {
+      PROGRESS_MAP: 'vellum_epub_progress_v1',
+      SETTINGS: 'vellum_reader_settings_v1'
+    };
+
+    const sentimentAnalyzer = new Sentiment();
+
+    const state = {
+      book: null,
+      chapterIndex: 0,
+      paragraphIndex: 0,
+      charOffset: 0,
+      isPlaying: false,
+      isPaused: false,
+      utteranceId: 0,
+      keepAliveTimer: null,
+      voices: [],
+      stageVisible: true,
+      currentSceneData: null,
+      settings: {
+        theme: 'light',
+        fontSize: 19,
+        voiceURI: '',
+        rate: 1.0,
+        pitch: 1.0
+      }
+    };
+
+    /* -------------------------------------------------------------------
+     * 2. DOM ELEMENT REFERENCES
+     * ------------------------------------------------------------------- */
+    const els = {
+      fileInput: document.getElementById('epub-file-input'),
+      homeView: document.getElementById('home-view'),
+      readerView: document.getElementById('reader-view'),
+      dropZone: document.getElementById('drop-zone'),
+      browseBtn: document.getElementById('browse-btn'),
+      loadingOverlay: document.getElementById('loading-overlay'),
+      loadingStatus: document.getElementById('loading-status'),
+      recentBooksList: document.getElementById('recent-books-list'),
+      libraryCount: document.getElementById('library-count'),
+      headerBookTitle: document.getElementById('header-book-title'),
+      headerChapterTitle: document.getElementById('header-chapter-title'),
+      headerProgressText: document.getElementById('header-progress-text'),
+      headerPositionDetail: document.getElementById('header-position-detail'),
+      topProgressBar: document.getElementById('top-progress-bar'),
+      tocSidebar: document.getElementById('toc-sidebar'),
+      tocBackdrop: document.getElementById('toc-backdrop'),
+      tocBookAuthor: document.getElementById('toc-book-author'),
+      tocList: document.getElementById('toc-list'),
+      toggleTocBtn: document.getElementById('toggle-toc-btn'),
+      closeTocBtn: document.getElementById('close-toc-btn'),
+      readerScrollContainer: document.getElementById('reader-scroll-container'),
+      readerChapterKicker: document.getElementById('reader-chapter-kicker'),
+      readerChapterHeading: document.getElementById('reader-chapter-heading'),
+      chapterContent: document.getElementById('chapter-content'),
+      bottomPrevChapterBtn: document.getElementById('bottom-prev-chapter-btn'),
+      bottomNextChapterBtn: document.getElementById('bottom-next-chapter-btn'),
+      toggleAppearanceBtn: document.getElementById('toggle-appearance-btn'),
+      appearancePanel: document.getElementById('appearance-panel'),
+      fontSizeSlider: document.getElementById('font-size-slider'),
+      fontSizeLabel: document.getElementById('font-size-label'),
+      resetProgressBtn: document.getElementById('reset-progress-btn'),
+      uploadAnotherBtn: document.getElementById('upload-another-btn'),
+      // 3D Stage & NLP UI
+      toggleStageBtn: document.getElementById('toggle-stage-btn'),
+      stageToggleLabel: document.getElementById('stage-toggle-label'),
+      stagePanel: document.getElementById('stage-panel'),
+      threeCanvasWrapper: document.getElementById('three-canvas-wrapper'),
+      threeCanvas: document.getElementById('three-canvas'),
+      threeLabelsLayer: document.getElementById('three-labels-layer'),
+      sceneBiomeBadge: document.getElementById('scene-biome-badge'),
+      sceneMoodBadge: document.getElementById('scene-mood-badge'),
+      nlpSceneDescription: document.getElementById('nlp-scene-description'),
+      nlpEntityChips: document.getElementById('nlp-entity-chips'),
+      copyPromptBtn: document.getElementById('copy-prompt-btn'),
+      // TTS Controls
+      ttsPlayPause: document.getElementById('tts-play-pause'),
+      iconPlay: document.getElementById('icon-play'),
+      iconPause: document.getElementById('icon-pause'),
+      playPauseLabel: document.getElementById('play-pause-label'),
+      ttsStop: document.getElementById('tts-stop'),
+      ttsPrevPara: document.getElementById('tts-prev-para'),
+      ttsNextPara: document.getElementById('tts-next-para'),
+      ttsPrevChapter: document.getElementById('tts-prev-chapter'),
+      ttsNextChapter: document.getElementById('tts-next-chapter'),
+      voiceSelect: document.getElementById('voice-select'),
+      rateSlider: document.getElementById('rate-slider'),
+      rateValue: document.getElementById('rate-value'),
+      pitchSlider: document.getElementById('pitch-slider'),
+      pitchValue: document.getElementById('pitch-value'),
+      toastContainer: document.getElementById('toast-container'),
+      confirmModal: document.getElementById('confirm-modal'),
+      confirmTitle: document.getElementById('confirm-title'),
+      confirmMessage: document.getElementById('confirm-message'),
+      confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
+      confirmOkBtn: document.getElementById('confirm-ok-btn')
+    };
+
+    /* -------------------------------------------------------------------
+     * 3. CLIENT-SIDE NLP ENTITY EXTRACTION & ANIMATION PROMPT GENERATOR
+     * ------------------------------------------------------------------- */
+    const BIOME_RULES = [
+      {
+        id: 'celestial',
+        label: 'Celestial Observatory',
+        keywords: ['star', 'stars', 'moon', 'sun', 'sky', 'night', 'space', 'planet', 'void', 'cosmos', 'light', 'shadow', 'cloud', 'heaven'],
+        bg: 0x070b19,
+        fog: 0x0b132b,
+        primaryColor: 0x38bdf8,
+        secondaryColor: 0xfbbf24,
+        motion: 'orbital slow-drift with twinkling starlight particles'
+      },
+      {
+        id: 'aquatic',
+        label: 'Abyssal Tide',
+        keywords: ['sea', 'ocean', 'water', 'river', 'rain', 'storm', 'wave', 'waves', 'ship', 'boat', 'shore', 'harbor', 'lake', 'island'],
+        bg: 0x041c2c,
+        fog: 0x082f49,
+        primaryColor: 0x06b6d4,
+        secondaryColor: 0x34d399,
+        motion: 'undulating wave ripples and rising bioluminescent bubbles'
+      },
+      {
+        id: 'forest',
+        label: 'Verdant Wilds',
+        keywords: ['forest', 'tree', 'trees', 'wood', 'woods', 'garden', 'leaf', 'leaves', 'mountain', 'hill', 'valley', 'path', 'field', 'wind'],
+        bg: 0x091a12,
+        fog: 0x102a1d,
+        primaryColor: 0x10b981,
+        secondaryColor: 0xa3e635,
+        motion: 'swaying organic spires and drifting pollen spores'
+      },
+      {
+        id: 'citadel',
+        label: 'Grand Architecture',
+        keywords: ['city', 'street', 'house', 'room', 'hall', 'door', 'window', 'castle', 'palace', 'tower', 'wall', 'stone', 'gate', 'library', 'church'],
+        bg: 0x181310,
+        fog: 0x29201a,
+        primaryColor: 0xf59e0b,
+        secondaryColor: 0xf97316,
+        motion: 'monolithic pillars with warm flickering torchlight embers'
+      },
+      {
+        id: 'ether',
+        label: 'Narrative Atrium',
+        keywords: [],
+        bg: 0x11131f,
+        fog: 0x1b1e32,
+        primaryColor: 0x818cf8,
+        secondaryColor: 0xf472b6,
+        motion: 'harmonic geometric morphing synced to spoken cadence'
+      }
+    ];
+
+    function uniqueCleanList(arr, max = 5) {
+      const seen = new Set();
+      const out = [];
+      for (const item of arr) {
+        const cleaned = item.replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '').trim();
+        if (cleaned.length < 2) continue;
+        const key = cleaned.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(cleaned);
+          if (out.length >= max) break;
+        }
+      }
+      return out;
+    }
+
+    function analyzeParagraphWithNLP(text) {
+      // 1. Sentiment Analysis (AFINN-165)
+      const sent = sentimentAnalyzer.analyze(text);
+      const comparative = Number((sent.comparative || 0).toFixed(2));
+      let moodLabel = 'Reflective';
+      let lightingMood = 'balanced amber-and-indigo studio rim lighting';
+      let energy = 1.0;
+
+      if (comparative >= 0.35) {
+        moodLabel = 'Triumphant / Warm';
+        lightingMood = 'radiant golden-hour volumetric glow';
+        energy = 1.45;
+      } else if (comparative > 0.08) {
+        moodLabel = 'Hopeful / Serene';
+        lightingMood = 'soft warm dawn illumination';
+        energy = 1.15;
+      } else if (comparative <= -0.35) {
+        moodLabel = 'Tense / Dramatic';
+        lightingMood = 'high-contrast crimson and deep shadow chiaroscuro';
+        energy = 1.85;
+      } else if (comparative < -0.08) {
+        moodLabel = 'Melancholic / Somber';
+        lightingMood = 'cool twilight mist and muted cobalt shadows';
+        energy = 0.8;
+      }
+
+      // 2. Named Entity & POS Extraction via Compromise
+      let people = [];
+      let places = [];
+      let orgs = [];
+      let objects = [];
+      let actions = [];
+      let adjectives = [];
+
+      if (typeof window.nlp === 'function') {
+        const doc = window.nlp(text);
+        people = uniqueCleanList(doc.people().out('array'), 4);
+        places = uniqueCleanList(doc.places().out('array'), 3);
+        orgs = uniqueCleanList(doc.organizations().out('array'), 2);
+        actions = uniqueCleanList(doc.verbs().toInfinitive().out('array'), 3);
+        adjectives = uniqueCleanList(doc.adjectives().out('array'), 3);
+
+        // Extract notable concrete nouns excluding already-matched people/places
+        const excludeSet = new Set([...people, ...places, ...orgs].map((s) => s.toLowerCase()));
+        const rawNouns = doc.nouns().toSingular().out('array')
+          .filter((n) => n.length >= 3 && !excludeSet.has(n.toLowerCase()));
+        objects = uniqueCleanList(rawNouns, 4);
+      }
+
+      // 3. Determine Environment Biome from keywords & places
+      const lowerWords = text.toLowerCase().split(/\W+/);
+      let bestBiome = BIOME_RULES[BIOME_RULES.length - 1];
+      let bestHits = 0;
+
+      for (const rule of BIOME_RULES) {
+        if (rule.keywords.length === 0) continue;
+        let hits = 0;
+        for (const w of lowerWords) {
+          if (rule.keywords.includes(w)) hits++;
+        }
+        if (hits > bestHits) {
+          bestHits = hits;
+          bestBiome = rule;
+        }
+      }
+
+      // 4. Construct Rich Visual / Animation Description Prompt
+      const subjectPart = people.length > 0
+        ? `Focusing on ${people.join(' & ')}`
+        : objects.length > 0
+        ? `Centering around ${objects.slice(0, 2).join(' and ')}`
+        : 'Abstract narrative focal core';
+
+      const settingPart = places.length > 0
+        ? `set within ${places.join(', ')} (${bestBiome.label})`
+        : `inside a ${bestBiome.label.toLowerCase()} environment`;
+
+      const actionPart = actions.length > 0
+        ? `evoking motion of "${actions.slice(0, 2).join(', ')}"`
+        : bestBiome.motion;
+
+      const stylePart = adjectives.length > 0
+        ? `atmospheric ${adjectives.slice(0, 2).join(', ')} tone`
+        : moodLabel.toLowerCase();
+
+      const promptDescription = `${subjectPart} ${settingPart} — ${actionPart}, rendered with ${lightingMood} and a ${stylePart}.`;
+
+      return {
+        people,
+        places,
+        orgs,
+        objects,
+        actions,
+        adjectives,
+        biome: bestBiome,
+        moodLabel,
+        comparative,
+        energy,
+        promptDescription
+      };
+    }
+
+    /**
+     * Highlights detected People, Places, and Key Objects inline inside the active spoken paragraph.
+     */
+    function buildHighlightedParagraphHtml(rawText, nlpData) {
+      let html = escapeHtml(rawText);
+      if (!nlpData) return html;
+
+      const applyTag = (terms, cssClass) => {
+        for (const term of terms) {
+          if (!term || term.length < 3) continue;
+          const escapedTerm = escapeHtml(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(`\\b(${escapedTerm})\\b`, 'gi');
+          html = html.replace(regex, `<span class="${cssClass}">$1</span>`);
+        }
+      };
+
+      applyTag(nlpData.people, 'ner-person');
+      applyTag(nlpData.places, 'ner-place');
+      applyTag(nlpData.objects.slice(0, 2), 'ner-object');
+      return html;
+    }
+
+    /* -------------------------------------------------------------------
+     * 4. THREE.JS CONTEXT-AWARE 3D VISUALIZATION ENGINE
+     * ------------------------------------------------------------------- */
+    class StoryVisualizer3D {
+      constructor(canvas, wrapper, labelsLayer) {
+        this.canvas = canvas;
+        this.wrapper = wrapper;
+        this.labelsLayer = labelsLayer;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x11131f);
+        this.scene.fog = new THREE.FogExp2(0x1b1e32, 0.045);
+
+        this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
+        this.camera.position.set(0, 3.2, 8.5);
+
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        this.controls = new OrbitControls(this.camera, this.canvas);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.06;
+        this.controls.maxDistance = 18;
+        this.controls.minDistance = 3.5;
+        this.controls.autoRotate = true;
+        this.controls.autoRotateSpeed = 0.7;
+
+        // Lighting Rig
+        this.ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+        this.scene.add(this.ambientLight);
+
+        this.keyLight = new THREE.PointLight(0xfbbf24, 28, 30);
+        this.keyLight.position.set(4, 5, 4);
+        this.scene.add(this.keyLight);
+
+        this.rimLight = new THREE.PointLight(0x38bdf8, 22, 30);
+        this.rimLight.position.set(-5, 3, -4);
+        this.scene.add(this.rimLight);
+
+        // Central Procedural Artifact (Morphs by Biome)
+        this.coreGroup = new THREE.Group();
+        this.scene.add(this.coreGroup);
+
+        this.coreMaterial = new THREE.MeshStandardMaterial({
+          color: 0x818cf8,
+          emissive: 0x1e1b4b,
+          emissiveIntensity: 0.6,
+          roughness: 0.28,
+          metalness: 0.65,
+          flatShading: true
+        });
+        this.coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), this.coreMaterial);
+        this.coreGroup.add(this.coreMesh);
+
+        this.wireMaterial = new THREE.MeshBasicMaterial({
+          color: 0xf472b6,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.32
+        });
+        this.wireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), this.wireMaterial);
+        this.coreGroup.add(this.wireMesh);
+
+        // Ground Horizon Grid Ring
+        const ringGeo = new THREE.RingGeometry(2.4, 4.4, 48);
+        ringGeo.rotateX(-Math.PI / 2);
+        this.ringMat = new THREE.MeshBasicMaterial({
+          color: 0x818cf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.14
+        });
+        this.floorRing = new THREE.Mesh(ringGeo, this.ringMat);
+        this.floorRing.position.y = -1.8;
+        this.scene.add(this.floorRing);
+
+        // Ambient Atmosphere Particle Field
+        const particleCount = 160;
+        const posArray = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount * 3; i += 3) {
+          posArray[i] = (Math.random() - 0.5) * 16;
+          posArray[i + 1] = (Math.random() - 0.5) * 10;
+          posArray[i + 2] = (Math.random() - 0.5) * 16;
+        }
+        const partGeo = new THREE.BufferGeometry();
+        partGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        this.particleMat = new THREE.PointsMaterial({
+          color: 0xfbbf24,
+          size: 0.08,
+          transparent: true,
+          opacity: 0.75
+        });
+        this.particles = new THREE.Points(partGeo, this.particleMat);
+        this.scene.add(this.particles);
+
+        // Dynamic Entity Nodes (Characters, Places, Objects)
+        this.entityGroup = new THREE.Group();
+        this.scene.add(this.entityGroup);
+        this.activeNodes = [];
+
+        // Target Interpolation State
+        this.targetBgColor = new THREE.Color(0x11131f);
+        this.targetFogColor = new THREE.Color(0x1b1e32);
+        this.targetPrimary = new THREE.Color(0x818cf8);
+        this.targetSecondary = new THREE.Color(0xf472b6);
+        this.energy = 1.0;
+        this.speechPulse = 0;
+        this.currentBiomeId = 'ether';
+
+        this.clock = new THREE.Clock();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.animate = this.animate.bind(this);
+        requestAnimationFrame(this.animate);
+      }
+
+      resize() {
+        if (!this.wrapper) return;
+        const rect = this.wrapper.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        this.camera.aspect = rect.width / rect.height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(rect.width, rect.height, false);
+      }
+
+      setBiomeGeometry(biomeId) {
+        if (this.currentBiomeId === biomeId) return;
+        this.currentBiomeId = biomeId;
+
+        this.coreMesh.geometry.dispose();
+        this.wireMesh.geometry.dispose();
+
+        switch (biomeId) {
+          case 'celestial':
+            this.coreMesh.geometry = new THREE.OctahedronGeometry(1.4, 2);
+            this.wireMesh.geometry = new THREE.TorusGeometry(2.1, 0.05, 12, 64);
+            break;
+          case 'aquatic':
+            this.coreMesh.geometry = new THREE.TorusKnotGeometry(1.0, 0.34, 72, 12);
+            this.wireMesh.geometry = new THREE.SphereGeometry(1.9, 18, 12);
+            break;
+          case 'forest':
+            this.coreMesh.geometry = new THREE.ConeGeometry(1.35, 2.5, 7);
+            this.wireMesh.geometry = new THREE.DodecahedronGeometry(1.85, 0);
+            break;
+          case 'citadel':
+            this.coreMesh.geometry = new THREE.BoxGeometry(1.85, 2.1, 1.85);
+            this.wireMesh.geometry = new THREE.BoxGeometry(2.3, 2.5, 2.3);
+            break;
+          default:
+            this.coreMesh.geometry = new THREE.IcosahedronGeometry(1.35, 1);
+            this.wireMesh.geometry = new THREE.IcosahedronGeometry(1.75, 1);
+        }
+      }
+
+      updateFromNLP(nlpData) {
+        if (!nlpData) return;
+        const { biome, people, places, objects, energy } = nlpData;
+
+        this.targetBgColor.setHex(biome.bg);
+        this.targetFogColor.setHex(biome.fog);
+        this.targetPrimary.setHex(biome.primaryColor);
+        this.targetSecondary.setHex(biome.secondaryColor);
+        this.energy = energy;
+        this.controls.autoRotateSpeed = 0.65 * energy;
+        this.setBiomeGeometry(biome.id);
+
+        // Clear previous entity nodes & labels
+        while (this.entityGroup.children.length > 0) {
+          const child = this.entityGroup.children[0];
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) child.material.dispose();
+          this.entityGroup.remove(child);
+        }
+        this.labelsLayer.innerHTML = '';
+        this.activeNodes = [];
+
+        // Build list of visual entities to orbit the scene
+        const entities = [
+          ...people.map((name) => ({ name, type: 'person', color: 0x38bdf8, badgeCss: 'bg-sky-950/90 text-sky-200 border border-sky-400/50' })),
+          ...places.map((name) => ({ name, type: 'place', color: 0x34d399, badgeCss: 'bg-emerald-950/90 text-emerald-200 border border-emerald-400/50' })),
+          ...objects.slice(0, 2).map((name) => ({ name, type: 'object', color: 0xfbbf24, badgeCss: 'bg-amber-950/90 text-amber-200 border border-amber-400/50' }))
+        ].slice(0, 7);
+
+        entities.forEach((ent, idx) => {
+          const angle = (idx / Math.max(1, entities.length)) * Math.PI * 2;
+          const radius = ent.type === 'place' ? 3.5 : 2.75;
+          const yOffset = ent.type === 'person' ? 0.55 : ent.type === 'place' ? -0.45 : 0.05;
+
+          const geo = ent.type === 'person'
+            ? new THREE.SphereGeometry(0.28, 20, 20)
+            : ent.type === 'place'
+            ? new THREE.OctahedronGeometry(0.32, 0)
+            : new THREE.BoxGeometry(0.34, 0.34, 0.34);
+
+          const mat = new THREE.MeshStandardMaterial({
+            color: ent.color,
+            emissive: ent.color,
+            emissiveIntensity: 0.45,
+            roughness: 0.25
+          });
+
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(Math.cos(angle) * radius, yOffset, Math.sin(angle) * radius);
+          this.entityGroup.add(mesh);
+
+          // Create HTML overlay pill
+          const labelEl = document.createElement('div');
+          labelEl.className = `entity-label-3d ${ent.badgeCss}`;
+          labelEl.textContent = ent.name;
+          this.labelsLayer.appendChild(labelEl);
+
+          this.activeNodes.push({
+            mesh,
+            labelEl,
+            baseAngle: angle,
+            radius,
+            baseY: yOffset,
+            speed: (ent.type === 'place' ? 0.25 : 0.48) * (idx % 2 === 0 ? 1 : -1)
+          });
+        });
+      }
+
+      triggerWordPulse() {
+        this.speechPulse = 1.0;
+      }
+
+      animate() {
+        requestAnimationFrame(this.animate);
+        if (!state.stageVisible) return;
+
+        const dt = this.clock.getDelta();
+        const elapsed = this.clock.getElapsedTime();
+
+        // Smoothly interpolate scene colors
+        this.scene.background.lerp(this.targetBgColor, 0.04);
+        this.scene.fog.color.lerp(this.targetFogColor, 0.04);
+        this.coreMaterial.color.lerp(this.targetPrimary, 0.05);
+        this.wireMaterial.color.lerp(this.targetSecondary, 0.05);
+        this.ringMat.color.lerp(this.targetPrimary, 0.05);
+        this.particleMat.color.lerp(this.targetSecondary, 0.05);
+        this.keyLight.color.lerp(this.targetSecondary, 0.05);
+        this.rimLight.color.lerp(this.targetPrimary, 0.05);
+
+        // Decay TTS word pulse
+        this.speechPulse = Math.max(0, this.speechPulse - dt * 3.2);
+        const speakingBoost = (state.isPlaying && !state.isPaused) ? 1.25 : 0.65;
+        const scalePulse = 1 + Math.sin(elapsed * 2.2 * this.energy) * 0.04 + this.speechPulse * 0.14;
+
+        this.coreGroup.rotation.y += dt * 0.35 * this.energy * speakingBoost;
+        this.coreGroup.rotation.x = Math.sin(elapsed * 0.8) * 0.18;
+        this.coreGroup.scale.setScalar(scalePulse);
+        this.wireMesh.rotation.z -= dt * 0.28 * this.energy;
+
+        // Drift particles
+        this.particles.rotation.y += dt * 0.06 * this.energy;
+        this.particles.position.y = Math.sin(elapsed * 0.5) * 0.25;
+
+        // Orbit Entity Nodes & Project 3D Coordinates to 2D Labels
+        const rect = this.wrapper.getBoundingClientRect();
+        const tempVec = new THREE.Vector3();
+
+        for (const node of this.activeNodes) {
+          const theta = node.baseAngle + elapsed * node.speed * this.energy;
+          node.mesh.position.x = Math.cos(theta) * node.radius;
+          node.mesh.position.z = Math.sin(theta) * node.radius;
+          node.mesh.position.y = node.baseY + Math.sin(elapsed * 2 + node.baseAngle) * 0.16;
+          node.mesh.rotation.y += dt * 1.4;
+
+          tempVec.copy(node.mesh.position);
+          tempVec.y += 0.36;
+          tempVec.project(this.camera);
+
+          const isBehind = tempVec.z > 1;
+          const x = (tempVec.x * 0.5 + 0.5) * rect.width;
+          const y = (-tempVec.y * 0.5 + 0.5) * rect.height;
+
+          node.labelEl.style.left = `${x}px`;
+          node.labelEl.style.top = `${y}px`;
+          node.labelEl.style.opacity = isBehind ? '0' : '0.95';
+        }
+
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    const visualizer3D = new StoryVisualizer3D(
+      els.threeCanvas,
+      els.threeCanvasWrapper,
+      els.threeLabelsLayer
+    );
+
+    function syncVisualizerWithCurrentParagraph() {
+      if (!state.book) return;
+      const chapter = state.book.chapters[state.chapterIndex];
+      if (!chapter) return;
+      const text = chapter.paragraphs[state.paragraphIndex] || '';
+      const nlpData = analyzeParagraphWithNLP(text);
+      state.currentSceneData = nlpData;
+
+      // Update 3D Scene
+      visualizer3D.updateFromNLP(nlpData);
+
+      // Update Badges & Prompt Box
+      els.sceneBiomeBadge.textContent = `Scene: ${nlpData.biome.label}`;
+      els.sceneMoodBadge.textContent = `Mood: ${nlpData.moodLabel} (${nlpData.comparative >= 0 ? '+' : ''}${nlpData.comparative})`;
+      els.nlpSceneDescription.textContent = nlpData.promptDescription;
+
+      // Render Extracted Entity Chips
+      const chips = [];
+      nlpData.people.forEach((p) => chips.push(`<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">Person: ${escapeHtml(p)}</span>`));
+      nlpData.places.forEach((pl) => chips.push(`<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">Place: ${escapeHtml(pl)}</span>`));
+      nlpData.orgs.forEach((o) => chips.push(`<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30">Org: ${escapeHtml(o)}</span>`));
+      nlpData.objects.forEach((obj) => chips.push(`<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Object: ${escapeHtml(obj)}</span>`));
+      nlpData.actions.forEach((act) => chips.push(`<span class="px-2 py-0.5 rounded-full text-[11px] font-medium surface-muted text-theme-secondary border">Action: ${escapeHtml(act)}</span>`));
+
+      els.nlpEntityChips.innerHTML = chips.length > 0
+        ? chips.join('')
+        : '<span class="text-[11px] text-theme-muted italic">No named entities in this passage — ambient abstract mode active.</span>';
+    }
+
+    /* -------------------------------------------------------------------
+     * 5. UI HELPERS: TOASTS & NON-BLOCKING CONFIRM DIALOG
+     * ------------------------------------------------------------------- */
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const badgeColor = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : type === 'error'
+        ? 'bg-red-600 text-white'
+        : 'surface-card text-theme-primary border';
+
+      toast.className = `toast-animate px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 ${badgeColor}`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 4200);
+    }
+
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        els.confirmModal.classList.remove('hidden');
+        els.confirmModal.classList.add('flex');
+
+        const cleanup = (result) => {
+          els.confirmModal.classList.add('hidden');
+          els.confirmModal.classList.remove('flex');
+          els.confirmCancelBtn.removeEventListener('click', onCancel);
+          els.confirmOkBtn.removeEventListener('click', onOk);
+          resolve(result);
+        };
+
+        const onCancel = () => cleanup(false);
+        const onOk = () => cleanup(true);
+
+        els.confirmCancelBtn.addEventListener('click', onCancel);
+        els.confirmOkBtn.addEventListener('click', onOk);
+      });
+    }
+
+    /* -------------------------------------------------------------------
+     * 6. SETTINGS & PROGRESS PERSISTENCE (localStorage)
+     * ------------------------------------------------------------------- */
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+        state.settings = { ...state.settings, ...saved };
+      } catch (err) {
+        console.warn('Could not read settings:', err);
+      }
+      applyTheme(state.settings.theme);
+      applyFontSize(state.settings.fontSize);
+      els.rateSlider.value = state.settings.rate;
+      els.rateValue.textContent = `${Number(state.settings.rate).toFixed(1)}x`;
+      els.pitchSlider.value = state.settings.pitch;
+      els.pitchValue.textContent = Number(state.settings.pitch).toFixed(1);
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      } catch (err) {
+        console.warn('Could not save settings:', err);
+      }
+    }
+
+    function applyTheme(theme) {
+      state.settings.theme = theme;
+      document.body.setAttribute('data-theme', theme);
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        const isSelected = btn.getAttribute('data-set-theme') === theme;
+        btn.classList.toggle('accent-bg', isSelected);
+        btn.classList.toggle('text-theme-secondary', !isSelected);
+      });
+      saveSettings();
+    }
+
+    function applyFontSize(size) {
+      const clamped = Math.min(28, Math.max(15, Number(size) || 19));
+      state.settings.fontSize = clamped;
+      els.chapterContent.style.fontSize = `${clamped}px`;
+      els.fontSizeSlider.value = clamped;
+      els.fontSizeLabel.textContent = `${clamped}px`;
+      saveSettings();
+    }
+
+    function getAllSavedProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.PROGRESS_MAP) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function calculateOverallProgress() {
+      if (!state.book || state.book.totalChars === 0) return { percentage: 0, charOffset: 0 };
+
+      let charsBeforeChapter = state.book.cumulativeChapterChars[state.chapterIndex] || 0;
+      const chapter = state.book.chapters[state.chapterIndex];
+      let charsInChapterBeforePara = 0;
+
+      if (chapter) {
+        for (let i = 0; i < state.paragraphIndex && i < chapter.paragraphs.length; i++) {
+          charsInChapterBeforePara += chapter.paragraphs[i].length;
+        }
+      }
+
+      const totalOffset = charsBeforeChapter + charsInChapterBeforePara;
+      const rawPercent = (totalOffset / state.book.totalChars) * 100;
+      const percentage = Math.min(100, Math.max(0, Number(rawPercent.toFixed(1))));
+
+      return { percentage, charOffset: totalOffset };
+    }
+
+    function saveCurrentBookProgress() {
+      if (!state.book) return;
+      const { percentage, charOffset } = calculateOverallProgress();
+      state.charOffset = charOffset;
+
+      const all = getAllSavedProgress();
+      all[state.book.id] = {
+        id: state.book.id,
+        title: state.book.title,
+        author: state.book.author,
+        chapterIndex: state.chapterIndex,
+        paragraphIndex: state.paragraphIndex,
+        charOffset,
+        percentage,
+        totalChapters: state.book.chapters.length,
+        updatedAt: Date.now()
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROGRESS_MAP, JSON.stringify(all));
+      } catch (err) {
+        console.warn('Failed to persist book progress:', err);
+      }
+
+      updateProgressUI(percentage);
+    }
+
+    function updateProgressUI(percentage) {
+      els.headerProgressText.textContent = `${percentage.toFixed(1)}% read`;
+      els.headerPositionDetail.textContent = `Ch ${state.chapterIndex + 1}/${state.book.chapters.length} • ¶ ${state.paragraphIndex + 1}`;
+      els.topProgressBar.style.width = `${percentage}%`;
+    }
+
+    function renderRecentBooksList() {
+      const all = getAllSavedProgress();
+      const entries = Object.values(all).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      els.libraryCount.textContent = `${entries.length} ${entries.length === 1 ? 'book' : 'books'}`;
+
+      if (entries.length === 0) {
+        els.recentBooksList.innerHTML = `
+          <div class="col-span-full surface-card border rounded-2xl p-6 text-center">
+            <p class="text-sm text-theme-secondary">No books read yet.</p>
+            <p class="text-xs text-theme-muted mt-1">Upload an EPUB above to begin reading and tracking progress.</p>
+          </div>
+        `;
+        return;
+      }
+
+      els.recentBooksList.innerHTML = entries.map((item) => {
+        const dateStr = new Date(item.updatedAt).toLocaleDateString(undefined, {
+          month: 'short', day: 'numeric', year: 'numeric'
+        });
+        const pct = Math.min(100, Math.max(0, Number(item.percentage || 0)));
+
+        return `
+          <div class="surface-card border rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-amber-500/50 transition group">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="font-bold text-sm text-theme-primary truncate" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h4>
+                <p class="text-xs text-theme-muted truncate mt-0.5">${escapeHtml(item.author || 'Unknown Author')}</p>
+              </div>
+              <button data-delete-book-id="${escapeHtml(item.id)}" class="p-1.5 rounded-lg text-theme-muted hover:text-red-600 hover:bg-red-500/10 transition shrink-0" title="Remove saved progress">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold accent-text">${pct.toFixed(1)}% complete</span>
+                <span class="text-theme-muted">Ch ${item.chapterIndex + 1}, ¶ ${item.paragraphIndex + 1}</span>
+              </div>
+              <div class="w-full h-1.5 surface-muted rounded-full overflow-hidden mb-2.5">
+                <div class="h-full accent-bg rounded-full" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-theme-muted">Last read ${dateStr}</span>
+                <button data-reupload-trigger="true" class="text-xs font-semibold accent-text hover:underline">Re-upload to resume &rarr;</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      els.recentBooksList.querySelectorAll('[data-delete-book-id]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-delete-book-id');
+          const confirmed = await showConfirm('Delete Saved Progress', 'Remove this book and its saved reading position from your history?');
+          if (confirmed) {
+            const map = getAllSavedProgress();
+            delete map[id];
+            localStorage.setItem(STORAGE_KEYS.PROGRESS_MAP, JSON.stringify(map));
+            renderRecentBooksList();
+            showToast('Saved progress removed.');
+          }
+        });
+      });
+
+      els.recentBooksList.querySelectorAll('[data-reupload-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => els.fileInput.click());
+      });
+    }
+
+    /* -------------------------------------------------------------------
+     * 7. EPUB PARSING ENGINE (JSZip + XML DOMParser)
+     * ------------------------------------------------------------------- */
+    function resolveRelativePath(baseDir, relativeHref) {
+      const cleanHref = decodeURIComponent(relativeHref.split('#')[0]);
+      if (!baseDir) return cleanHref.replace(/^\/+/, '');
+      const stack = baseDir.split('/').filter(Boolean);
+      const parts = cleanHref.split('/');
+      for (const part of parts) {
+        if (part === '.' || part === '') continue;
+        if (part === '..') stack.pop();
+        else stack.push(part);
+      }
+      return stack.join('/');
+    }
+
+    function normalizeBookId(rawIdentifier, title, author) {
+      const base = (rawIdentifier && rawIdentifier.trim().length > 2)
+        ? rawIdentifier.trim()
+        : `${title.trim().toLowerCase()}::${author.trim().toLowerCase()}`;
+      return base.replace(/\s+/g, '_');
+    }
+
+    function splitIntoSpeakableChunks(rawText) {
+      const cleaned = rawText.replace(/\s+/g, ' ').trim();
+      if (!cleaned) return [];
+      if (cleaned.length <= 450) return [cleaned];
+
+      const sentences = cleaned.match(/[^.!?]+[.!?]+[\])'"’”]*|.+$/g) || [cleaned];
+      const chunks = [];
+      let buffer = '';
+
+      for (const sentence of sentences) {
+        const s = sentence.trim();
+        if (!s) continue;
+        if ((buffer + ' ' + s).trim().length <= 450) {
+          buffer = (buffer + ' ' + s).trim();
+        } else {
+          if (buffer) chunks.push(buffer);
+          buffer = s;
+        }
+      }
+      if (buffer) chunks.push(buffer);
+      return chunks;
+    }
+
+    function extractChapterFromHtml(htmlString, fallbackIndex) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlString, 'application/xhtml+xml');
+      const parseError = doc.querySelector('parsererror');
+      const cleanDoc = parseError
+        ? parser.parseFromString(htmlString, 'text/html')
+        : doc;
+
+      cleanDoc.querySelectorAll('script, style, nav, svg, noscript, [epub\\:type="pagebreak"]').forEach((el) => el.remove());
+
+      const body = cleanDoc.body || cleanDoc.documentElement;
+      if (!body) return { title: `Section ${fallbackIndex + 1}`, paragraphs: [] };
+
+      const headingEl = body.querySelector('h1, h2, h3, title');
+      let chapterTitle = headingEl ? headingEl.textContent.replace(/\s+/g, ' ').trim() : '';
+
+      const blockSelector = 'h1, h2, h3, h4, h5, h6, p, li, blockquote, pre';
+      const candidateNodes = Array.from(body.querySelectorAll(blockSelector));
+      const leafBlocks = candidateNodes.filter((node) => !node.querySelector(blockSelector));
+
+      let rawParagraphs = [];
+      if (leafBlocks.length > 0) {
+        rawParagraphs = leafBlocks
+          .map((el) => el.textContent.replace(/\s+/g, ' ').trim())
+          .filter((txt) => txt.length > 0);
+      } else {
+        const fallbackText = body.innerText || body.textContent || '';
+        rawParagraphs = fallbackText
+          .split(/\n{2,}/)
+          .map((t) => t.replace(/\s+/g, ' ').trim())
+          .filter((t) => t.length > 0);
+      }
+
+      const paragraphs = [];
+      for (const p of rawParagraphs) {
+        const chunks = splitIntoSpeakableChunks(p);
+        for (const chunk of chunks) {
+          if (paragraphs[paragraphs.length - 1] !== chunk) {
+            paragraphs.push(chunk);
+          }
+        }
+      }
+
+      if (!chapterTitle && paragraphs.length > 0) {
+        chapterTitle = paragraphs[0].length <= 65
+          ? paragraphs[0]
+          : `Chapter ${fallbackIndex + 1}`;
+      } else if (!chapterTitle) {
+        chapterTitle = `Chapter ${fallbackIndex + 1}`;
+      }
+
+      return { title: chapterTitle, paragraphs };
+    }
+
+    async function parseEpubFile(file) {
+      if (!window.JSZip) {
+        throw new Error('JSZip library failed to load. Please check your internet connection.');
+      }
+
+      els.loadingOverlay.classList.remove('hidden');
+      els.loadingStatus.textContent = 'Unpacking EPUB archive...';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(arrayBuffer);
+
+        const containerFile = zip.file('META-INF/container.xml');
+        if (!containerFile) {
+          throw new Error('Invalid EPUB: Missing META-INF/container.xml.');
+        }
+
+        const containerXml = await containerFile.async('text');
+        const parser = new DOMParser();
+        const containerDoc = parser.parseFromString(containerXml, 'application/xml');
+        const rootfileEl = containerDoc.querySelector('rootfile');
+        const opfPath = rootfileEl ? rootfileEl.getAttribute('full-path') : null;
+
+        if (!opfPath || !zip.file(opfPath)) {
+          throw new Error('Invalid EPUB: Could not locate package OPF file.');
+        }
+
+        const opfDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/')) : '';
+        const opfXml = await zip.file(opfPath).async('text');
+        const opfDoc = parser.parseFromString(opfXml, 'application/xml');
+
+        const getMetaText = (localName) => {
+          const el = opfDoc.getElementsByTagNameNS('*', localName)[0] || opfDoc.querySelector(localName);
+          return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+        };
+
+        const title = getMetaText('title') || file.name.replace(/\.epub$/i, '');
+        const author = getMetaText('creator') || 'Unknown Author';
+        const rawIdentifier = getMetaText('identifier');
+        const bookId = normalizeBookId(rawIdentifier, title, author);
+
+        const manifestMap = new Map();
+        opfDoc.querySelectorAll('manifest > item').forEach((item) => {
+          const id = item.getAttribute('id');
+          const href = item.getAttribute('href');
+          const mediaType = item.getAttribute('media-type') || '';
+          if (id && href) {
+            manifestMap.set(id, { href, mediaType });
+          }
+        });
+
+        const spineItemRefs = Array.from(opfDoc.querySelectorAll('spine > itemref'));
+        if (spineItemRefs.length === 0) {
+          throw new Error('Invalid EPUB: No reading order found in spine.');
+        }
+
+        const tocLabelMap = await extractTocLabels(zip, opfDoc, opfDir, manifestMap);
+
+        const chapters = [];
+        for (let i = 0; i < spineItemRefs.length; i++) {
+          els.loadingStatus.textContent = `Parsing chapter ${i + 1} of ${spineItemRefs.length}...`;
+          const idref = spineItemRefs[i].getAttribute('idref');
+          const manifestItem = manifestMap.get(idref);
+          if (!manifestItem) continue;
+
+          const fullChapterPath = resolveRelativePath(opfDir, manifestItem.href);
+          const chapterZipEntry = zip.file(fullChapterPath);
+          if (!chapterZipEntry) continue;
+
+          const htmlText = await chapterZipEntry.async('text');
+          const extracted = extractChapterFromHtml(htmlText, chapters.length);
+
+          if (extracted.paragraphs.length > 0) {
+            const mappedTocTitle = tocLabelMap.get(fullChapterPath);
+            chapters.push({
+              title: mappedTocTitle || extracted.title,
+              paragraphs: extracted.paragraphs
+            });
+          }
+        }
+
+        if (chapters.length === 0) {
+          throw new Error('No readable text content could be extracted from this EPUB.');
+        }
+
+        let totalChars = 0;
+        const cumulativeChapterChars = [];
+        for (const ch of chapters) {
+          cumulativeChapterChars.push(totalChars);
+          const chChars = ch.paragraphs.reduce((acc, p) => acc + p.length, 0);
+          totalChars += chChars;
+        }
+
+        return {
+          id: bookId,
+          title,
+          author,
+          chapters,
+          totalChars,
+          cumulativeChapterChars
+        };
+      } finally {
+        els.loadingOverlay.classList.add('hidden');
+      }
+    }
+
+    async function extractTocLabels(zip, opfDoc, opfDir, manifestMap) {
+      const labelMap = new Map();
+      const parser = new DOMParser();
+
+      try {
+        let navItem = null;
+        opfDoc.querySelectorAll('manifest > item').forEach((item) => {
+          if ((item.getAttribute('properties') || '').includes('nav')) {
+            navItem = item;
+          }
+        });
+
+        if (navItem) {
+          const navPath = resolveRelativePath(opfDir, navItem.getAttribute('href'));
+          const navDir = navPath.includes('/') ? navPath.substring(0, navPath.lastIndexOf('/')) : '';
+          const navFile = zip.file(navPath);
+          if (navFile) {
+            const navHtml = await navFile.async('text');
+            const navDoc = parser.parseFromString(navHtml, 'text/html');
+            navDoc.querySelectorAll('nav a[href]').forEach((a) => {
+              const target = resolveRelativePath(navDir, a.getAttribute('href'));
+              const label = a.textContent.replace(/\s+/g, ' ').trim();
+              if (target && label && !labelMap.has(target)) {
+                labelMap.set(target, label);
+              }
+            });
+            if (labelMap.size > 0) return labelMap;
+          }
+        }
+
+        const spineEl = opfDoc.querySelector('spine');
+        const tocId = spineEl ? spineEl.getAttribute('toc') : null;
+        const ncxManifest = tocId ? manifestMap.get(tocId) : null;
+        if (ncxManifest) {
+          const ncxPath = resolveRelativePath(opfDir, ncxManifest.href);
+          const ncxDir = ncxPath.includes('/') ? ncxPath.substring(0, ncxPath.lastIndexOf('/')) : '';
+          const ncxFile = zip.file(ncxPath);
+          if (ncxFile) {
+            const ncxXml = await ncxFile.async('text');
+            const ncxDoc = parser.parseFromString(ncxXml, 'application/xml');
+            ncxDoc.querySelectorAll('navPoint').forEach((pt) => {
+              const labelEl = pt.querySelector('navLabel > text');
+              const contentEl = pt.querySelector('content');
+              if (labelEl && contentEl) {
+                const target = resolveRelativePath(ncxDir, contentEl.getAttribute('src') || '');
+                const label = labelEl.textContent.replace(/\s+/g, ' ').trim();
+                if (target && label && !labelMap.has(target)) {
+                  labelMap.set(target, label);
+                }
+              }
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Optional TOC label extraction skipped:', err);
+      }
+
+      return labelMap;
+    }
+
+    /* -------------------------------------------------------------------
+     * 8. READER VIEW RENDERING & NAVIGATION
+     * ------------------------------------------------------------------- */
+    function openBookInReader(parsedBook) {
+      stopSpeech();
+      state.book = parsedBook;
+
+      const savedAll = getAllSavedProgress();
+      let savedRecord = savedAll[parsedBook.id];
+
+      if (!savedRecord) {
+        const normalizedTitle = parsedBook.title.trim().toLowerCase();
+        savedRecord = Object.values(savedAll).find(
+          (entry) => entry.title && entry.title.trim().toLowerCase() === normalizedTitle
+        );
+      }
+
+      if (savedRecord && typeof savedRecord.chapterIndex === 'number') {
+        const validChapter = Math.min(Math.max(0, savedRecord.chapterIndex), parsedBook.chapters.length - 1);
+        const maxPara = parsedBook.chapters[validChapter].paragraphs.length - 1;
+        const validPara = Math.min(Math.max(0, savedRecord.paragraphIndex || 0), Math.max(0, maxPara));
+
+        state.chapterIndex = validChapter;
+        state.paragraphIndex = validPara;
+      } else {
+        state.chapterIndex = 0;
+        state.paragraphIndex = 0;
+      }
+
+      els.homeView.classList.add('hidden');
+      els.readerView.classList.remove('hidden');
+      els.readerView.classList.add('flex');
+
+      els.headerBookTitle.textContent = parsedBook.title;
+      els.tocBookAuthor.textContent = parsedBook.author;
+
+      renderTableOfContents();
+      renderCurrentChapter(true);
+      saveCurrentBookProgress();
+      visualizer3D.resize();
+
+      if (savedRecord && (state.chapterIndex > 0 || state.paragraphIndex > 0)) {
+        const { percentage } = calculateOverallProgress();
+        showToast(
+          `Resumed from Chapter ${state.chapterIndex + 1}, Paragraph ${state.paragraphIndex + 1} — ${percentage.toFixed(1)}%`,
+          'success'
+        );
+      } else {
+        showToast(`Loaded "${parsedBook.title}" (${parsedBook.chapters.length} chapters)`);
+      }
+    }
+
+    function renderTableOfContents() {
+      if (!state.book) return;
+      els.tocList.innerHTML = state.book.chapters.map((ch, idx) => {
+        const isActive = idx === state.chapterIndex;
+        return `
+          <button
+            data-toc-index="${idx}"
+            class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition flex items-start gap-2.5 ${
+              isActive ? 'accent-soft-bg accent-text font-semibold' : 'text-theme-secondary hover:bg-black/5 dark:hover:bg-white/5'
+            }"
+          >
+            <span class="opacity-60 font-mono shrink-0 mt-0.5">${String(idx + 1).padStart(2, '0')}</span>
+            <span class="line-clamp-2 leading-snug">${escapeHtml(ch.title)}</span>
+          </button>
+        `;
+      }).join('');
+
+      els.tocList.querySelectorAll('[data-toc-index]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-toc-index'));
+          jumpToPosition(idx, 0, state.isPlaying);
+          closeMobileToc();
+        });
+      });
+    }
+
+    function renderCurrentChapter(shouldScrollToActive = true) {
+      if (!state.book) return;
+      const chapter = state.book.chapters[state.chapterIndex];
+      if (!chapter) return;
+
+      els.headerChapterTitle.textContent = chapter.title;
+      els.readerChapterKicker.textContent = `Chapter ${state.chapterIndex + 1} of ${state.book.chapters.length}`;
+      els.readerChapterHeading.textContent = chapter.title;
+
+      els.bottomPrevChapterBtn.disabled = state.chapterIndex === 0;
+      els.bottomNextChapterBtn.disabled = state.chapterIndex >= state.book.chapters.length - 1;
+
+      syncVisualizerWithCurrentParagraph();
+
+      els.chapterContent.innerHTML = chapter.paragraphs.map((text, idx) => {
+        const isActive = idx === state.paragraphIndex;
+        const innerContent = isActive
+          ? buildHighlightedParagraphHtml(text, state.currentSceneData)
+          : escapeHtml(text);
+        return `<p data-para-index="${idx}" class="reader-paragraph ${isActive ? 'active-spoken' : ''}">${innerContent}</p>`;
+      }).join('');
+
+      els.chapterContent.querySelectorAll('.reader-paragraph').forEach((pEl) => {
+        pEl.addEventListener('click', () => {
+          const pIdx = Number(pEl.getAttribute('data-para-index'));
+          jumpToPosition(state.chapterIndex, pIdx, true);
+        });
+      });
+
+      updateTocHighlight();
+
+      if (shouldScrollToActive) {
+        requestAnimationFrame(() => scrollActiveParagraphIntoView('auto'));
+      }
+    }
+
+    function updateTocHighlight() {
+      els.tocList.querySelectorAll('[data-toc-index]').forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-toc-index'));
+        const isActive = idx === state.chapterIndex;
+        btn.classList.toggle('accent-soft-bg', isActive);
+        btn.classList.toggle('accent-text', isActive);
+        btn.classList.toggle('font-semibold', isActive);
+        btn.classList.toggle('text-theme-secondary', !isActive);
+      });
+    }
+
+    function highlightActiveParagraph(smoothScroll = true) {
+      if (!state.book) return;
+      const chapter = state.book.chapters[state.chapterIndex];
+      syncVisualizerWithCurrentParagraph();
+
+      els.chapterContent.querySelectorAll('.reader-paragraph').forEach((el) => {
+        const idx = Number(el.getAttribute('data-para-index'));
+        const isActive = idx === state.paragraphIndex;
+        el.classList.toggle('active-spoken', isActive);
+        const rawText = chapter.paragraphs[idx] || '';
+        el.innerHTML = isActive
+          ? buildHighlightedParagraphHtml(rawText, state.currentSceneData)
+          : escapeHtml(rawText);
+      });
+      scrollActiveParagraphIntoView(smoothScroll ? 'smooth' : 'auto');
+    }
+
+    function scrollActiveParagraphIntoView(behavior = 'smooth') {
+      const activeEl = els.chapterContent.querySelector(`[data-para-index="${state.paragraphIndex}"]`);
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior, block: 'center' });
+      }
+    }
+
+    function jumpToPosition(chapterIdx, paragraphIdx, autoSpeak = false) {
+      if (!state.book) return;
+      const clampedCh = Math.min(Math.max(0, chapterIdx), state.book.chapters.length - 1);
+      const chapter = state.book.chapters[clampedCh];
+      const clampedPara = Math.min(Math.max(0, paragraphIdx), Math.max(0, chapter.paragraphs.length - 1));
+
+      const chapterChanged = clampedCh !== state.chapterIndex;
+      state.chapterIndex = clampedCh;
+      state.paragraphIndex = clampedPara;
+
+      if (chapterChanged) {
+        renderCurrentChapter(true);
+      } else {
+        highlightActiveParagraph(true);
+      }
+
+      saveCurrentBookProgress();
+
+      if (autoSpeak) {
+        speakCurrentParagraph();
+      } else if (state.isPlaying || state.isPaused) {
+        stopSpeech();
+      }
+    }
+
+    /* -------------------------------------------------------------------
+     * 9. NATIVE OS TEXT-TO-SPEECH ENGINE (window.speechSynthesis)
+     * ------------------------------------------------------------------- */
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) {
+        els.voiceSelect.innerHTML = '<option value="">TTS not supported in this browser</option>';
+        return;
+      }
+
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return;
+
+      state.voices = [...voices].sort((a, b) => {
+        if (a.lang !== b.lang) return a.lang.localeCompare(b.lang);
+        return a.name.localeCompare(b.name);
+      });
+
+      const groups = new Map();
+      for (const v of state.voices) {
+        const langGroup = v.lang || 'Other';
+        if (!groups.has(langGroup)) groups.set(langGroup, []);
+        groups.get(langGroup).push(v);
+      }
+
+      els.voiceSelect.innerHTML = '';
+      groups.forEach((groupVoices, lang) => {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = lang;
+        for (const voice of groupVoices) {
+          const opt = document.createElement('option');
+          opt.value = voice.voiceURI;
+          const localBadge = voice.localService ? '' : ' (Network)';
+          opt.textContent = `${voice.name}${localBadge}`;
+          optgroup.appendChild(opt);
+        }
+        els.voiceSelect.appendChild(optgroup);
+      });
+
+      if (state.settings.voiceURI && state.voices.some((v) => v.voiceURI === state.settings.voiceURI)) {
+        els.voiceSelect.value = state.settings.voiceURI;
+      } else {
+        const preferred = state.voices.find((v) => v.default)
+          || state.voices.find((v) => v.lang.startsWith('en'))
+          || state.voices[0];
+        if (preferred) {
+          els.voiceSelect.value = preferred.voiceURI;
+          state.settings.voiceURI = preferred.voiceURI;
+        }
+      }
+    }
+
+    function clearKeepAliveTimer() {
+      if (state.keepAliveTimer) {
+        clearInterval(state.keepAliveTimer);
+        state.keepAliveTimer = null;
+      }
+    }
+
+    function startKeepAliveTimer() {
+      clearKeepAliveTimer();
+      state.keepAliveTimer = setInterval(() => {
+        if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 12000);
+    }
+
+    function updateTransportButtonsUI() {
+      if (state.isPlaying && !state.isPaused) {
+        els.iconPlay.classList.add('hidden');
+        els.iconPause.classList.remove('hidden');
+        els.playPauseLabel.textContent = 'Pause';
+      } else if (state.isPaused) {
+        els.iconPlay.classList.remove('hidden');
+        els.iconPause.classList.add('hidden');
+        els.playPauseLabel.textContent = 'Resume';
+      } else {
+        els.iconPlay.classList.remove('hidden');
+        els.iconPause.classList.add('hidden');
+        els.playPauseLabel.textContent = 'Listen';
+      }
+    }
+
+    function speakCurrentParagraph() {
+      if (!('speechSynthesis' in window)) {
+        showToast('Your browser does not support native Text-to-Speech.', 'error');
+        return;
+      }
+      if (!state.book) return;
+
+      const chapter = state.book.chapters[state.chapterIndex];
+      if (!chapter || state.paragraphIndex >= chapter.paragraphs.length) {
+        stopSpeech();
+        return;
+      }
+
+      const textToSpeak = chapter.paragraphs[state.paragraphIndex];
+      if (!textToSpeak || !textToSpeak.trim()) {
+        advanceToNextParagraph();
+        return;
+      }
+
+      state.utteranceId += 1;
+      const currentToken = state.utteranceId;
+      window.speechSynthesis.cancel();
+      clearKeepAliveTimer();
+
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      const selectedVoice = state.voices.find((v) => v.voiceURI === state.settings.voiceURI);
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+        utterance.lang = selectedVoice.lang;
+      }
+      utterance.rate = Number(state.settings.rate) || 1.0;
+      utterance.pitch = Number(state.settings.pitch) || 1.0;
+
+      // Pulse the 3D artifact in real time on every spoken word boundary
+      utterance.onboundary = (event) => {
+        if (currentToken !== state.utteranceId) return;
+        if (event.name === 'word') {
+          visualizer3D.triggerWordPulse();
+        }
+      };
+
+      utterance.onstart = () => {
+        if (currentToken !== state.utteranceId) return;
+        state.isPlaying = true;
+        state.isPaused = false;
+        updateTransportButtonsUI();
+        highlightActiveParagraph(true);
+        saveCurrentBookProgress();
+        startKeepAliveTimer();
+      };
+
+      utterance.onend = () => {
+        if (currentToken !== state.utteranceId) return;
+        clearKeepAliveTimer();
+        advanceToNextParagraph();
+      };
+
+      utterance.onerror = (event) => {
+        if (currentToken !== state.utteranceId) return;
+        clearKeepAliveTimer();
+        if (event.error === 'canceled' || event.error === 'interrupted') return;
+        console.error('SpeechSynthesis error:', event.error);
+        showToast(`Speech playback issue: ${event.error}`, 'error');
+        state.isPlaying = false;
+        state.isPaused = false;
+        updateTransportButtonsUI();
+      };
+
+      state.isPlaying = true;
+      state.isPaused = false;
+      updateTransportButtonsUI();
+      highlightActiveParagraph(true);
+      saveCurrentBookProgress();
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function advanceToNextParagraph() {
+      if (!state.book) return;
+      const currentChapter = state.book.chapters[state.chapterIndex];
+
+      if (state.paragraphIndex + 1 < currentChapter.paragraphs.length) {
+        state.paragraphIndex += 1;
+        speakCurrentParagraph();
+      } else if (state.chapterIndex + 1 < state.book.chapters.length) {
+        state.chapterIndex += 1;
+        state.paragraphIndex = 0;
+        renderCurrentChapter(true);
+        speakCurrentParagraph();
+      } else {
+        stopSpeech();
+        saveCurrentBookProgress();
+        showToast('Finished reading the entire book!', 'success');
+      }
+    }
+
+    function togglePlayPause() {
+      if (!('speechSynthesis' in window)) {
+        showToast('Web Speech API is unavailable in this browser.', 'error');
+        return;
+      }
+
+      if (state.isPlaying && !state.isPaused) {
+        window.speechSynthesis.pause();
+        state.isPaused = true;
+        clearKeepAliveTimer();
+        updateTransportButtonsUI();
+      } else if (state.isPaused) {
+        window.speechSynthesis.resume();
+        state.isPaused = false;
+        startKeepAliveTimer();
+        updateTransportButtonsUI();
+      } else {
+        speakCurrentParagraph();
+      }
+    }
+
+    function stopSpeech() {
+      state.utteranceId += 1;
+      clearKeepAliveTimer();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      state.isPlaying = false;
+      state.isPaused = false;
+      updateTransportButtonsUI();
+    }
+
+    /* -------------------------------------------------------------------
+     * 10. EVENT LISTENERS & INITIALIZATION
+     * ------------------------------------------------------------------- */
+    async function handleFileSelection(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.epub') && file.type !== 'application/epub+zip') {
+        showToast('Please select a valid .epub file.', 'error');
+        return;
+      }
+
+      try {
+        const parsedBook = await parseEpubFile(file);
+        openBookInReader(parsedBook);
+      } catch (err) {
+        console.error('EPUB parse failed:', err);
+        showToast(err.message || 'Failed to parse EPUB file.', 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openMobileToc() {
+      els.tocSidebar.classList.remove('-translate-x-full');
+      els.tocBackdrop.classList.remove('hidden');
+    }
+
+    function closeMobileToc() {
+      els.tocSidebar.classList.add('-translate-x-full');
+      els.tocBackdrop.classList.add('hidden');
+    }
+
+    function initEventListeners() {
+      els.browseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.fileInput.click();
+      });
+      els.dropZone.addEventListener('click', () => els.fileInput.click());
+      els.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        handleFileSelection(file);
+      });
+
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropZone.classList.add('border-amber-500', 'accent-soft-bg');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropZone.classList.remove('border-amber-500', 'accent-soft-bg');
+        });
+      });
+
+      els.dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        handleFileSelection(file);
+      });
+
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-set-theme')));
+      });
+
+      els.toggleAppearanceBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.appearancePanel.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!els.appearancePanel.contains(e.target) && e.target !== els.toggleAppearanceBtn) {
+          els.appearancePanel.classList.add('hidden');
+        }
+      });
+
+      els.fontSizeSlider.addEventListener('input', (e) => applyFontSize(e.target.value));
+
+      // Toggle 3D Stage Panel
+      els.toggleStageBtn.addEventListener('click', () => {
+        state.stageVisible = !state.stageVisible;
+        els.stagePanel.classList.toggle('hidden', !state.stageVisible);
+        els.stageToggleLabel.textContent = state.stageVisible ? '3D Stage: On' : '3D Stage: Off';
+        if (state.stageVisible) {
+          requestAnimationFrame(() => visualizer3D.resize());
+        }
+      });
+
+      // Copy Generated Scene Description Prompt
+      els.copyPromptBtn.addEventListener('click', async () => {
+        const text = els.nlpSceneDescription.textContent;
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Scene animation prompt copied to clipboard!', 'success');
+        } catch {
+          showToast('Could not copy prompt automatically.', 'error');
+        }
+      });
+
+      // TOC Sidebar Toggle
+      els.toggleTocBtn.addEventListener('click', () => {
+        const isMobile = window.innerWidth < 1024;
+        if (isMobile) {
+          if (els.tocSidebar.classList.contains('-translate-x-full')) openMobileToc();
+          else closeMobileToc();
+        } else {
+          els.tocSidebar.classList.toggle('hidden');
+        }
+        requestAnimationFrame(() => visualizer3D.resize());
+      });
+      els.closeTocBtn.addEventListener('click', closeMobileToc);
+      els.tocBackdrop.addEventListener('click', closeMobileToc);
+
+      els.uploadAnotherBtn.addEventListener('click', () => {
+        stopSpeech();
+        saveCurrentBookProgress();
+        els.readerView.classList.add('hidden');
+        els.readerView.classList.remove('flex');
+        els.homeView.classList.remove('hidden');
+        renderRecentBooksList();
+      });
+
+      els.resetProgressBtn.addEventListener('click', async () => {
+        if (!state.book) return;
+        const ok = await showConfirm(
+          'Reset Reading Progress',
+          `Reset your saved position for "${state.book.title}" back to Chapter 1, Paragraph 1?`
+        );
+        if (ok) {
+          stopSpeech();
+          jumpToPosition(0, 0, false);
+          showToast('Progress reset to the beginning of the book.');
+        }
+      });
+
+      els.bottomPrevChapterBtn.addEventListener('click', () => {
+        if (state.chapterIndex > 0) jumpToPosition(state.chapterIndex - 1, 0, state.isPlaying);
+      });
+      els.bottomNextChapterBtn.addEventListener('click', () => {
+        if (state.book && state.chapterIndex + 1 < state.book.chapters.length) {
+          jumpToPosition(state.chapterIndex + 1, 0, state.isPlaying);
+        }
+      });
+
+      els.ttsPlayPause.addEventListener('click', togglePlayPause);
+      els.ttsStop.addEventListener('click', stopSpeech);
+
+      els.ttsPrevPara.addEventListener('click', () => {
+        if (!state.book) return;
+        if (state.paragraphIndex > 0) {
+          jumpToPosition(state.chapterIndex, state.paragraphIndex - 1, state.isPlaying);
+        } else if (state.chapterIndex > 0) {
+          const prevCh = state.book.chapters[state.chapterIndex - 1];
+          jumpToPosition(state.chapterIndex - 1, Math.max(0, prevCh.paragraphs.length - 1), state.isPlaying);
+        }
+      });
+
+      els.ttsNextPara.addEventListener('click', () => {
+        if (!state.book) return;
+        const ch = state.book.chapters[state.chapterIndex];
+        if (state.paragraphIndex + 1 < ch.paragraphs.length) {
+          jumpToPosition(state.chapterIndex, state.paragraphIndex + 1, state.isPlaying);
+        } else if (state.chapterIndex + 1 < state.book.chapters.length) {
+          jumpToPosition(state.chapterIndex + 1, 0, state.isPlaying);
+        }
+      });
+
+      els.ttsPrevChapter.addEventListener('click', () => {
+        if (!state.book) return;
+        if (state.paragraphIndex > 2) {
+          jumpToPosition(state.chapterIndex, 0, state.isPlaying);
+        } else if (state.chapterIndex > 0) {
+          jumpToPosition(state.chapterIndex - 1, 0, state.isPlaying);
+        }
+      });
+
+      els.ttsNextChapter.addEventListener('click', () => {
+        if (!state.book) return;
+        if (state.chapterIndex + 1 < state.book.chapters.length) {
+          jumpToPosition(state.chapterIndex + 1, 0, state.isPlaying);
+        }
+      });
+
+      els.voiceSelect.addEventListener('change', (e) => {
+        state.settings.voiceURI = e.target.value;
+        saveSettings();
+        if (state.isPlaying && !state.isPaused) {
+          speakCurrentParagraph();
+        }
+      });
+
+      els.rateSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.settings.rate = val;
+        els.rateValue.textContent = `${val.toFixed(1)}x`;
+        saveSettings();
+      });
+      els.rateSlider.addEventListener('change', () => {
+        if (state.isPlaying && !state.isPaused) speakCurrentParagraph();
+      });
+
+      els.pitchSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.settings.pitch = val;
+        els.pitchValue.textContent = val.toFixed(1);
+        saveSettings();
+      });
+      els.pitchSlider.addEventListener('change', () => {
+        if (state.isPlaying && !state.isPaused) speakCurrentParagraph();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (els.readerView.classList.contains('hidden')) return;
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          els.ttsNextPara.click();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          els.ttsPrevPara.click();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        saveCurrentBookProgress();
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      });
+    }
+
+    loadSettings();
+    renderRecentBooksList();
+    initEventListeners();
+
+    if ('speechSynthesis' in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirDraw — Pinch to Draw</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #09090b;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Full-screen mirrored webcam feed */
+    #webcam {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      transform: scaleX(-1);
+      z-index: 1;
+      background: #09090b;
+    }
+
+    /* Full-screen overlay canvases aligned with viewport */
+    .overlay-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+
+    #draw-canvas {
+      z-index: 2;
+    }
+
+    #ui-canvas {
+      z-index: 3;
+    }
+
+    /* Custom range slider styling */
+    input[type='range'].brush-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.18);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].brush-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].brush-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type='range'].brush-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="text-white antialiased">
+
+  <!-- Mirrored Full-Screen Webcam Video -->
+  <video id="webcam" autoplay playsinline muted></video>
+
+  <!-- Persistent Drawing Layer -->
+  <canvas id="draw-canvas" class="overlay-canvas"></canvas>
+
+  <!-- Transient UI / Skeleton / Pinch Cursor Layer -->
+  <canvas id="ui-canvas" class="overlay-canvas"></canvas>
+
+  <!-- Top-Left Status Pill -->
+  <div class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-zinc-950/70 backdrop-blur-xl border border-white/15 shadow-2xl">
+    <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+    <span id="status-text" class="text-xs sm:text-sm font-medium tracking-tight text-zinc-100">
+      Loading MediaPipe HandLandmarker...
+    </span>
+  </div>
+
+  <!-- Top-Right Toast / Notification Banner (Replaces alert()) -->
+  <div id="toast-banner" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 pointer-events-none opacity-0 translate-y-[-8px] transition-all duration-300 px-4 py-2.5 rounded-2xl bg-zinc-900/90 backdrop-blur-xl border border-white/15 shadow-2xl text-xs sm:text-sm font-medium text-zinc-100">
+    Notification
+  </div>
+
+  <!-- Center Welcome / Camera Prompt Overlay -->
+  <div id="welcome-overlay" class="fixed inset-0 z-10 flex items-center justify-center p-6 bg-gradient-to-b from-zinc-950/60 via-zinc-950/40 to-zinc-950/80 transition-opacity duration-500">
+    <div class="max-w-md w-full rounded-3xl bg-zinc-900/80 backdrop-blur-2xl border border-white/15 p-7 sm:p-8 text-center shadow-2xl">
+      <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center">
+        <!-- Hand Pinch Icon SVG -->
+        <svg class="w-7 h-7 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
+          <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" />
+          <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" />
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+        </svg>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2">
+        AirDraw Studio
+      </h1>
+      <p class="text-sm text-zinc-300 leading-relaxed mb-6">
+        Draw in mid-air over your live webcam feed. Bring your <span class="text-cyan-300 font-semibold">thumb and index finger</span> together to pinch and paint smooth neon strokes.
+      </p>
+      <button id="hero-start-btn" disabled class="w-full py-3.5 px-6 rounded-2xl font-semibold text-sm bg-cyan-400 text-zinc-950 hover:bg-cyan-300 disabled:bg-zinc-700 disabled:text-zinc-400 disabled:cursor-not-allowed transition-all shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2.5 cursor-pointer">
+        <svg id="hero-spinner" class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span id="hero-btn-label">Initializing Vision AI...</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Glassmorphic Toolbar -->
+  <div class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 w-[95vw] max-w-4xl">
+    <div class="rounded-3xl bg-zinc-950/75 backdrop-blur-2xl border border-white/15 shadow-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Enable / Toggle Camera Button -->
+      <button id="camera-btn" disabled class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-cyan-400 text-zinc-950 hover:bg-cyan-300 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed transition-all flex items-center gap-2 shrink-0 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 7l-7 5 7 5V7z" />
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+        </svg>
+        <span id="camera-btn-label">Loading AI...</span>
+      </button>
+
+      <!-- Divider -->
+      <div class="hidden md:block w-px h-7 bg-white/15"></div>
+
+      <!-- Color Swatches -->
+      <div id="color-swatches" class="flex items-center gap-2" role="group" aria-label="Brush Colors">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Divider -->
+      <div class="hidden sm:block w-px h-7 bg-white/15"></div>
+
+      <!-- Brush Size Control -->
+      <div class="flex items-center gap-2.5 bg-white/5 px-3 py-1.5 rounded-2xl border border-white/10">
+        <span class="text-xs font-medium text-zinc-300">Size</span>
+        <input id="brush-size" type="range" min="2" max="28" value="8" class="brush-slider w-20 sm:w-24" aria-label="Brush size" />
+        <span id="brush-size-label" class="text-xs font-semibold text-zinc-100 w-6 text-right">8px</span>
+      </div>
+
+      <!-- Action Buttons: Skeleton Toggle, Clear Canvas, Download PNG -->
+      <div class="flex items-center gap-2 ml-auto sm:ml-0">
+        <!-- Toggle Hand Skeleton Overlay -->
+        <button id="skeleton-btn" title="Toggle Hand Skeleton Overlay" class="p-2.5 rounded-2xl bg-white/15 text-cyan-300 border border-cyan-400/40 hover:bg-white/20 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-medium">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" />
+            <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2" />
+            <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" />
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+          </svg>
+          <span class="hidden lg:inline">Skeleton</span>
+        </button>
+
+        <!-- Clear Canvas -->
+        <button id="clear-btn" title="Clear Drawing" class="p-2.5 rounded-2xl bg-white/10 text-zinc-200 border border-white/10 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-400/40 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-medium">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+          <span class="hidden lg:inline">Clear</span>
+        </button>
+
+        <!-- Download PNG -->
+        <button id="download-btn" title="Download PNG (Composited)" class="p-2.5 rounded-2xl bg-white/10 text-zinc-200 border border-white/10 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-400/40 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-medium">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span class="hidden lg:inline">Save PNG</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Main Application Logic (ESM Module importing @mediapipe/tasks-vision) -->
+  <script type="module">
+    import {
+      FilesetResolver,
+      HandLandmarker
+    } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+    // =========================================================================
+    // 1. CONFIGURATION & APPLICATION STATE
+    // =========================================================================
+    const SWATCH_COLORS = [
+      { name: 'Neon Cyan',    hex: '#22d3ee' },
+      { name: 'Neon Magenta', hex: '#f472b6' },
+      { name: 'Neon Lime',    hex: '#a3e635' },
+      { name: 'Solar Yellow', hex: '#facc15' },
+      { name: 'Pure White',   hex: '#ffffff' },
+      { name: 'Blaze Orange', hex: '#fb923c' }
+    ];
+
+    // Standard 21-point hand skeleton connections
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],       // Thumb
+      [0, 5], [5, 6], [6, 7], [7, 8],       // Index
+      [5, 9], [9, 10], [10, 11], [11, 12],  // Middle
+      [9, 13], [13, 14], [14, 15], [15, 16],// Ring
+      [13, 17], [0, 17], [17, 18], [18, 19], [19, 20] // Pinky & Palm
+    ];
+
+    // Hysteresis thresholds in normalized aspect-corrected video space
+    // Tighter threshold to engage drawing, slightly looser to release so strokes don't flicker
+    const PINCH_START_THRESHOLD = 0.042;
+    const PINCH_RELEASE_THRESHOLD = 0.058;
+
+    const state = {
+      handLandmarker: null,
+      isModelReady: false,
+      isCameraRunning: false,
+      lastVideoTime: -1,
+      animationFrameId: null,
+
+      // Brush & overlay settings
+      activeColor: SWATCH_COLORS[0].hex,
+      brushSize: 8,
+      showSkeleton: true,
+
+      // Pinch & Bezier stroke tracking
+      isPinching: false,
+      lastMidpoint: null,
+      lastControlPoint: null,
+      smoothedCursor: null,
+      currentPinchRatio: 1
+    };
+
+    // =========================================================================
+    // 2. DOM REFERENCES
+    // =========================================================================
+    const videoEl        = document.getElementById('webcam');
+    const drawCanvas     = document.getElementById('draw-canvas');
+    const drawCtx        = drawCanvas.getContext('2d');
+    const uiCanvas       = document.getElementById('ui-canvas');
+    const uiCtx          = uiCanvas.getContext('2d');
+
+    const statusDot      = document.getElementById('status-dot');
+    const statusText     = document.getElementById('status-text');
+    const toastBanner    = document.getElementById('toast-banner');
+    const welcomeOverlay = document.getElementById('welcome-overlay');
+
+    const heroStartBtn   = document.getElementById('hero-start-btn');
+    const heroSpinner    = document.getElementById('hero-spinner');
+    const heroBtnLabel   = document.getElementById('hero-btn-label');
+
+    const cameraBtn      = document.getElementById('camera-btn');
+    const cameraBtnLabel = document.getElementById('camera-btn-label');
+    const swatchesBox    = document.getElementById('color-swatches');
+    const brushSlider    = document.getElementById('brush-size');
+    const brushSizeLabel = document.getElementById('brush-size-label');
+    const skeletonBtn    = document.getElementById('skeleton-btn');
+    const clearBtn       = document.getElementById('clear-btn');
+    const downloadBtn    = document.getElementById('download-btn');
+
+    // =========================================================================
+    // 3. UI HELPERS (Status Pill & Toast Notifications)
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      toastBanner.textContent = message;
+      toastBanner.classList.remove('opacity-0', 'translate-y-[-8px]');
+      toastBanner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBanner.classList.add('opacity-0', 'translate-y-[-8px]');
+        toastBanner.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function setStatus(mode, text) {
+      statusText.textContent = text;
+      statusDot.className = 'w-2.5 h-2.5 rounded-full shrink-0 transition-colors duration-200 ';
+      if (mode === 'loading') {
+        statusDot.className += 'bg-amber-400 animate-pulse';
+      } else if (mode === 'ready') {
+        statusDot.className += 'bg-emerald-400';
+      } else if (mode === 'drawing') {
+        statusDot.className += 'bg-cyan-400 animate-ping';
+      } else if (mode === 'idle') {
+        statusDot.className += 'bg-zinc-400';
+      } else if (mode === 'error') {
+        statusDot.className += 'bg-rose-500';
+      }
+    }
+
+    // =========================================================================
+    // 4. CANVAS SIZING & COORDINATE MAPPING (Exact `object-fit: cover` Match)
+    // =========================================================================
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      // Preserve existing strokes across window resizes
+      let snapshot = null;
+      if (drawCanvas.width > 0 && drawCanvas.height > 0) {
+        snapshot = document.createElement('canvas');
+        snapshot.width = drawCanvas.width;
+        snapshot.height = drawCanvas.height;
+        snapshot.getContext('2d').drawImage(drawCanvas, 0, 0);
+      }
+
+      drawCanvas.width = Math.floor(width * dpr);
+      drawCanvas.height = Math.floor(height * dpr);
+      drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+
+      if (snapshot) {
+        drawCtx.drawImage(snapshot, 0, 0, width, height);
+      }
+
+      uiCanvas.width = Math.floor(width * dpr);
+      uiCanvas.height = Math.floor(height * dpr);
+      uiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    resizeCanvases();
+
+    /**
+     * Maps normalized MediaPipe landmark coordinates [0..1] to exact viewport
+     * screen pixels, accounting for `object-fit: cover` cropping and horizontal
+     * CSS mirroring (`transform: scaleX(-1)`).
+     */
+    function landmarkToScreen(landmark) {
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+      const vidW = videoEl.videoWidth || viewW;
+      const vidH = videoEl.videoHeight || viewH;
+
+      const viewAspect = viewW / viewH;
+      const vidAspect = vidW / vidH;
+
+      let renderW, renderH, offsetX, offsetY;
+      if (vidAspect > viewAspect) {
+        // Video is wider than viewport -> cropped horizontally
+        renderH = viewH;
+        renderW = viewH * vidAspect;
+        offsetX = (viewW - renderW) / 2;
+        offsetY = 0;
+      } else {
+        // Video is taller than viewport -> cropped vertically
+        renderW = viewW;
+        renderH = viewW / vidAspect;
+        offsetX = 0;
+        offsetY = (viewH - renderH) / 2;
+      }
+
+      // Mirror X coordinate (1 - landmark.x) to match mirrored <video>
+      const mirroredX = 1 - landmark.x;
+      return {
+        x: offsetX + mirroredX * renderW,
+        y: offsetY + landmark.y * renderH
+      };
+    }
+
+    // =========================================================================
+    // 5. MEDIAPIPE HAND LANDMARKER INITIALIZATION
+    // =========================================================================
+    async function initMediaPipe() {
+      try {
+        setStatus('loading', 'Loading MediaPipe WASM & Hand Model...');
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+
+        state.handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.6,
+          minHandPresenceConfidence: 0.6,
+          minTrackingConfidence: 0.6
+        });
+
+        state.isModelReady = true;
+        setStatus('ready', 'AI Ready — Click Enable Camera to start');
+
+        // Enable Start buttons
+        heroStartBtn.disabled = false;
+        heroSpinner.classList.add('hidden');
+        heroBtnLabel.textContent = 'Enable Camera';
+
+        cameraBtn.disabled = false;
+        cameraBtnLabel.textContent = 'Enable Camera';
+      } catch (err) {
+        console.error('MediaPipe initialization failed:', err);
+        setStatus('error', 'Failed to load HandLandmarker');
+        heroBtnLabel.textContent = 'Model Load Error';
+        cameraBtnLabel.textContent = 'Error';
+        showToast('Could not load MediaPipe vision model. Check connection.');
+      }
+    }
+
+    // =========================================================================
+    // 6. WEBCAM LIFECYCLE
+    // =========================================================================
+    async function startCamera() {
+      if (!state.isModelReady || state.isCameraRunning) return;
+
+      try {
+        setStatus('loading', 'Requesting webcam access...');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        videoEl.srcObject = stream;
+        await new Promise((resolve) => {
+          videoEl.onloadedmetadata = () => resolve();
+        });
+        await videoEl.play();
+
+        state.isCameraRunning = true;
+        welcomeOverlay.classList.add('opacity-0', 'pointer-events-none');
+        cameraBtnLabel.textContent = 'Camera Active';
+        cameraBtn.classList.remove('bg-cyan-400', 'text-zinc-950', 'hover:bg-cyan-300');
+        cameraBtn.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-400/40');
+
+        setStatus('ready', 'Ready — Pinch thumb & index to draw');
+        requestAnimationFrame(processVideoFrame);
+      } catch (err) {
+        console.error('Webcam error:', err);
+        setStatus('error', 'Camera permission denied or unavailable');
+        showToast('Please allow webcam access to draw in the air.');
+      }
+    }
+
+    // =========================================================================
+    // 7. PINCH DETECTION, QUADRATIC BEZIER DRAWING & OVERLAY RENDERING
+    // =========================================================================
+    function resetStroke() {
+      state.isPinching = false;
+      state.lastMidpoint = null;
+      state.lastControlPoint = null;
+    }
+
+    function drawSmoothBezierSegment(point) {
+      drawCtx.strokeStyle = state.activeColor;
+      drawCtx.lineWidth = state.brushSize;
+      drawCtx.shadowColor = state.activeColor;
+      drawCtx.shadowBlur = Math.max(6, state.brushSize * 0.8);
+
+      if (!state.lastControlPoint) {
+        // First point of stroke: draw an initial dot
+        drawCtx.beginPath();
+        drawCtx.arc(point.x, point.y, state.brushSize / 2, 0, Math.PI * 2);
+        drawCtx.fillStyle = state.activeColor;
+        drawCtx.fill();
+
+        state.lastControlPoint = point;
+        state.lastMidpoint = point;
+        return;
+      }
+
+      // Quadratic Bezier interpolation between consecutive midpoints
+      const midX = (state.lastControlPoint.x + point.x) / 2;
+      const midY = (state.lastControlPoint.y + point.y) / 2;
+
+      drawCtx.beginPath();
+      drawCtx.moveTo(state.lastMidpoint.x, state.lastMidpoint.y);
+      drawCtx.quadraticCurveTo(
+        state.lastControlPoint.x,
+        state.lastControlPoint.y,
+        midX,
+        midY
+      );
+      drawCtx.stroke();
+
+      state.lastControlPoint = point;
+      state.lastMidpoint = { x: midX, y: midY };
+    }
+
+    function renderUIOverlay(landmarks, thumbPt, indexPt, cursorPt, pinchDist) {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      uiCtx.clearRect(0, 0, width, height);
+
+      if (!landmarks) return;
+
+      // 1. Optional Hand Skeleton Overlay
+      if (state.showSkeleton) {
+        uiCtx.save();
+        uiCtx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        uiCtx.lineWidth = 2;
+
+        for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+          const p1 = landmarkToScreen(landmarks[startIdx]);
+          const p2 = landmarkToScreen(landmarks[endIdx]);
+          uiCtx.beginPath();
+          uiCtx.moveTo(p1.x, p1.y);
+          uiCtx.lineTo(p2.x, p2.y);
+          uiCtx.stroke();
+        }
+
+        // Draw 21 landmark joints
+        for (let i = 0; i < landmarks.length; i++) {
+          const pt = landmarkToScreen(landmarks[i]);
+          const isTip = i === 4 || i === 8;
+          uiCtx.beginPath();
+          uiCtx.arc(pt.x, pt.y, isTip ? 5.5 : 3, 0, Math.PI * 2);
+          uiCtx.fillStyle = isTip ? state.activeColor : 'rgba(255, 255, 255, 0.75)';
+          uiCtx.fill();
+        }
+        uiCtx.restore();
+      }
+
+      // 2. Pinch Bridge Line between Thumb Tip (4) & Index Tip (8)
+      uiCtx.save();
+      uiCtx.beginPath();
+      uiCtx.moveTo(thumbPt.x, thumbPt.y);
+      uiCtx.lineTo(indexPt.x, indexPt.y);
+      uiCtx.strokeStyle = state.isPinching ? state.activeColor : 'rgba(255, 255, 255, 0.5)';
+      uiCtx.lineWidth = state.isPinching ? 3 : 1.5;
+      uiCtx.setLineDash(state.isPinching ? [] : [4, 4]);
+      uiCtx.stroke();
+      uiCtx.restore();
+
+      // 3. Pinch Indicator Ring & Active Brush Cursor at Midpoint
+      const progress = Math.max(
+        0,
+        Math.min(1, 1 - (pinchDist - PINCH_START_THRESHOLD) / 0.12)
+      );
+      const outerRadius = Math.max(state.brushSize / 2 + 8, 22 - progress * 10);
+
+      uiCtx.save();
+      // Outer pinch proximity ring
+      uiCtx.beginPath();
+      uiCtx.arc(cursorPt.x, cursorPt.y, outerRadius, 0, Math.PI * 2);
+      uiCtx.strokeStyle = state.isPinching ? state.activeColor : 'rgba(255, 255, 255, 0.75)';
+      uiCtx.lineWidth = state.isPinching ? 3 : 2;
+      if (state.isPinching) {
+        uiCtx.shadowColor = state.activeColor;
+        uiCtx.shadowBlur = 14;
+      }
+      uiCtx.stroke();
+
+      // Inner brush size preview dot
+      uiCtx.beginPath();
+      uiCtx.arc(cursorPt.x, cursorPt.y, state.brushSize / 2, 0, Math.PI * 2);
+      uiCtx.fillStyle = state.isPinching ? state.activeColor : 'rgba(255, 255, 255, 0.25)';
+      uiCtx.fill();
+      uiCtx.restore();
+    }
+
+    function processVideoFrame(now) {
+      if (!state.isCameraRunning) return;
+
+      if (videoEl.readyState >= 2 && videoEl.currentTime !== state.lastVideoTime) {
+        state.lastVideoTime = videoEl.currentTime;
+        const results = state.handLandmarker.detectForVideo(videoEl, now);
+
+        if (results.landmarks && results.landmarks.length > 0) {
+          const landmarks = results.landmarks[0];
+          const thumbTip = landmarks[4];
+          const indexTip = landmarks[8];
+
+          // Aspect-ratio corrected Euclidean distance in normalized space
+          const aspect = (videoEl.videoWidth || 16) / (videoEl.videoHeight || 9);
+          const dx = (thumbTip.x - indexTip.x) * aspect;
+          const dy = thumbTip.y - indexTip.y;
+          const pinchDistance = Math.hypot(dx, dy);
+
+          // Hysteresis state transition
+          if (!state.isPinching && pinchDistance < PINCH_START_THRESHOLD) {
+            state.isPinching = true;
+            setStatus('drawing', 'Drawing...');
+          } else if (state.isPinching && pinchDistance > PINCH_RELEASE_THRESHOLD) {
+            resetStroke();
+            setStatus('ready', 'Ready — Pinch thumb & index to draw');
+          } else if (!state.isPinching) {
+            setStatus('ready', 'Ready — Pinch thumb & index to draw');
+          }
+
+          // Compute screen coordinates for thumb, index, and pinch midpoint
+          const thumbScreen = landmarkToScreen(thumbTip);
+          const indexScreen = landmarkToScreen(indexTip);
+          const rawMidpoint = {
+            x: (thumbScreen.x + indexScreen.x) / 2,
+            y: (thumbScreen.y + indexScreen.y) / 2
+          };
+
+          // Light exponential smoothing to eliminate micro-jitter
+          if (!state.smoothedCursor) {
+            state.smoothedCursor = rawMidpoint;
+          } else {
+            const alpha = 0.55;
+            state.smoothedCursor = {
+              x: state.smoothedCursor.x + alpha * (rawMidpoint.x - state.smoothedCursor.x),
+              y: state.smoothedCursor.y + alpha * (rawMidpoint.y - state.smoothedCursor.y)
+            };
+          }
+
+          if (state.isPinching) {
+            drawSmoothBezierSegment(state.smoothedCursor);
+          }
+
+          renderUIOverlay(
+            landmarks,
+            thumbScreen,
+            indexScreen,
+            state.smoothedCursor,
+            pinchDistance
+          );
+        } else {
+          // Hand lost
+          if (state.isPinching) {
+            resetStroke();
+          }
+          state.smoothedCursor = null;
+          uiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          setStatus('idle', 'No hand detected');
+        }
+      }
+
+      state.animationFrameId = requestAnimationFrame(processVideoFrame);
+    }
+
+    // =========================================================================
+    // 8. TOOLBAR CONTROLS & EVENT LISTENERS
+    // =========================================================================
+    function buildColorSwatches() {
+      swatchesBox.innerHTML = '';
+      SWATCH_COLORS.forEach((swatch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = swatch.name;
+        btn.ariaLabel = swatch.name;
+        btn.style.backgroundColor = swatch.hex;
+        btn.className =
+          'w-7 h-7 sm:w-8 sm:h-8 rounded-full transition-transform duration-150 cursor-pointer border-2 ' +
+          (swatch.hex === state.activeColor
+            ? 'scale-115 border-white ring-2 ring-white/50'
+            : 'border-black/40 hover:scale-110 opacity-85 hover:opacity-100');
+
+        btn.addEventListener('click', () => {
+          state.activeColor = swatch.hex;
+          buildColorSwatches();
+        });
+        swatchesBox.appendChild(btn);
+      });
+    }
+
+    brushSlider.addEventListener('input', (e) => {
+      state.brushSize = Number(e.target.value);
+      brushSizeLabel.textContent = `${state.brushSize}px`;
+    });
+
+    skeletonBtn.addEventListener('click', () => {
+      state.showSkeleton = !state.showSkeleton;
+      if (state.showSkeleton) {
+        skeletonBtn.classList.remove('bg-white/10', 'text-zinc-300', 'border-white/10');
+        skeletonBtn.classList.add('bg-white/15', 'text-cyan-300', 'border-cyan-400/40');
+        showToast('Hand skeleton overlay enabled');
+      } else {
+        skeletonBtn.classList.remove('bg-white/15', 'text-cyan-300', 'border-cyan-400/40');
+        skeletonBtn.classList.add('bg-white/10', 'text-zinc-300', 'border-white/10');
+        showToast('Hand skeleton overlay hidden');
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      resetStroke();
+      drawCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      showToast('Canvas cleared');
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = width;
+      exportCanvas.height = height;
+      const exportCtx = exportCanvas.getContext('2d');
+
+      // If camera is running, composite the mirrored webcam frame underneath the drawing
+      if (state.isCameraRunning && videoEl.readyState >= 2) {
+        const vidW = videoEl.videoWidth;
+        const vidH = videoEl.videoHeight;
+        const viewAspect = width / height;
+        const vidAspect = vidW / vidH;
+
+        let renderW, renderH, offsetX, offsetY;
+        if (vidAspect > viewAspect) {
+          renderH = height;
+          renderW = height * vidAspect;
+          offsetX = (width - renderW) / 2;
+          offsetY = 0;
+        } else {
+          renderW = width;
+          renderH = width / vidAspect;
+          offsetX = 0;
+          offsetY = (height - renderH) / 2;
+        }
+
+        exportCtx.save();
+        exportCtx.translate(width, 0);
+        exportCtx.scale(-1, 1);
+        exportCtx.drawImage(videoEl, offsetX, offsetY, renderW, renderH);
+        exportCtx.restore();
+      } else {
+        exportCtx.fillStyle = '#09090b';
+        exportCtx.fillRect(0, 0, width, height);
+      }
+
+      // Draw persistent artwork on top
+      exportCtx.drawImage(drawCanvas, 0, 0, width, height);
+
+      const link = document.createElement('a');
+      link.download = `airdraw-${Date.now()}.png`;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+      showToast('Saved snapshot as PNG');
+    });
+
+    heroStartBtn.addEventListener('click', startCamera);
+    cameraBtn.addEventListener('click', startCamera);
+
+    // Initialize UI & MediaPipe on load
+    buildColorSwatches();
+    initMediaPipe();
+  </script>
+</body>
+</html>

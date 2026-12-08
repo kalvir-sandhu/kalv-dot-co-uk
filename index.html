@@ -172,7 +172,7 @@
     }
 
     /* ============================================================
-       CONTENT SECTIONS (CV & TRAVELS)
+       CONTENT SECTIONS (CV, TRAVELS & PROJECTS)
        ============================================================ */
     #content-container {
       position: relative;
@@ -457,7 +457,7 @@
     }
 
     /* ============================================================
-       TRAVELS SECTION STYLES
+       TRAVELS & PROJECTS SECTION STYLES
        ============================================================ */
     .travel-layout {
       max-width: 1080px;
@@ -662,6 +662,9 @@
         <button data-nav="travels" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition">
           Travels
         </button>
+        <button data-nav="projects" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition">
+          Projects
+        </button>
       </nav>
     </header>
 
@@ -697,6 +700,9 @@
           <button data-nav="travels" class="px-5 py-3 rounded-full text-sm font-medium text-slate-200 bg-white/5 hover:bg-white/15 border border-white/10 backdrop-blur-xl transition cursor-pointer">
             Travels &rarr;
           </button>
+          <button data-nav="projects" class="px-5 py-3 rounded-full text-sm font-medium text-slate-200 bg-white/5 hover:bg-white/15 border border-white/10 backdrop-blur-xl transition cursor-pointer">
+            Projects &rarr;
+          </button>
         </div>
 
         <!-- Subtle Status & Live Frequency Readout -->
@@ -710,12 +716,15 @@
           </span>
         </div>
         <p id="mic-error-msg" class="hidden text-xs text-amber-300 bg-amber-950/60 border border-amber-500/30 px-3 py-1 rounded-full"></p>
+        <p class="pointer-events-auto text-[11px] text-slate-400/90 drop-shadow">
+            &copy; 2026 Kalvir Sandhu. All rights reserved.
+        </p>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       DOCKED TOP NAVIGATION BAR (SHOWN ON CV & TRAVELS VIEWS)
+       DOCKED TOP NAVIGATION BAR (SHOWN ON CV, TRAVELS & PROJECTS VIEWS)
        ===================================================================== -->
   <nav id="top-nav" aria-label="Primary Navigation">
     <div class="flex items-center gap-3 sm:gap-5">
@@ -733,6 +742,9 @@
         <button data-nav="travels" class="nav-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer">
           Travels
         </button>
+        <button data-nav="projects" class="nav-btn px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer">
+          Projects
+        </button>
       </div>
 
       <!-- Compact Mic Toggle Pill in Nav -->
@@ -744,7 +756,7 @@
   </nav>
 
   <!-- =====================================================================
-       MAIN CONTENT CONTAINER (CV & TRAVELS)
+       MAIN CONTENT CONTAINER (CV, TRAVELS & PROJECTS)
        ===================================================================== -->
   <main id="content-container">
 
@@ -1257,6 +1269,117 @@
       </article>
     </section>
 
+    <!-- ======================= SECTION 3: PROJECTS ======================= -->
+    <section id="section-projects" class="section-panel">
+      <article class="travel-layout">
+        <header class="cv-header">
+          <div class="cv-header-content">
+            <h1 class="cv-name">Projects</h1>
+            <p class="cv-subtitle">Tools, experiments, and personal software</p>
+          </div>
+        </header>
+
+        <section class="travel-grid">
+
+          <!-- ePub Reader -->
+          <article class="travel-card">
+            <div class="travel-card-header">
+              <span class="travel-location">📖 Reading</span>
+              <h2 class="travel-card-title">
+                <a href="/book-reader.html">ePub Reader</a>
+              </h2>
+            </div>
+            <p class="travel-card-body">
+                A browser-based ePub book reader for reading ebooks directly in the web. Currently listening to free books downloaded from <a href="https://www.gutenberg.org">books from Gutenberg</a>. Such as HG Wells, Time Machine.
+                It tracks your progress for the epub files you upload, adjust speed and pick available voices your desktop or mobile browser would have available.
+            </p>
+            <div class="mt-4 pt-3 border-t border-white/10">
+              <a href="/book-reader.html" class="text-sm font-medium text-sky-400 hover:text-sky-300 transition">
+                Open ePub Reader &rarr;
+              </a>
+            </div>
+          </article>
+
+          <!-- Private Note Taker -->
+          <article class="travel-card">
+            <div class="travel-card-header">
+              <span class="travel-location">📝 Notes</span>
+              <h2 class="travel-card-title">
+                <a href="/notes.html">Private Note Taker</a>
+              </h2>
+            </div>
+            <p class="travel-card-body">
+                A personal note-taking workspace for jotting down private thoughts and notes. Contains a unique mind visualization that is unique, almost like a character or symbol for the text you are working on. Think of this as a scratch pad or a text based Daltu board (original greek wax board), allowing you to think on what you see and file away privately locally for your browser.
+            </p>
+            <div class="mt-4 pt-3 border-t border-white/10">
+              <a href="/notes.html" class="text-sm font-medium text-sky-400 hover:text-sky-300 transition">
+                Open Private Note Taker &rarr;
+              </a>
+            </div>
+          </article>
+
+          <!-- Visual drawing application -->
+          <article class="travel-card">
+            <div class="travel-card-header">
+              <span class="travel-location">🎨 Airdraw</span>
+              <h2 class="travel-card-title">
+                <a href="/draw.html">Webcam enabled drawing application</a>
+              </h2>
+            </div>
+            <p class="travel-card-body">
+                Using the pinch of your fingers, draw fun pictures.
+            </p>
+            <div class="mt-4 pt-3 border-t border-white/10">
+              <a href="/draw.html" class="text-sm font-medium text-sky-400 hover:text-sky-300 transition">
+                Open Airdraw &rarr;
+              </a>
+            </div>
+          </article>
+
+          <!-- Visual Clock for the mind -->
+          <article class="travel-card">
+            <div class="travel-card-header">
+              <span class="travel-location">⏱️ ChronoHMAC</span>
+              <h2 class="travel-card-title">
+                <a href="/clock.html">Unique braille visualizations of date/time</a>
+              </h2>
+            </div>
+            <p class="travel-card-body">
+                Unique visualization of date and time for your mind that is unique to your web browser with a private key
+            </p>
+            <div class="mt-4 pt-3 border-t border-white/10">
+              <a href="/clock.html" class="text-sm font-medium text-sky-400 hover:text-sky-300 transition">
+                Open ChronoHMAC &rarr;
+              </a>
+            </div>
+          </article>
+
+          <!-- perception -->
+          <article class="travel-card">
+            <div class="travel-card-header">
+              <span class="travel-location">⏱️ Perceptual & Projective Visualization Lab</span>
+              <h2 class="travel-card-title">
+                <a href="/perception.html">Non-Repeating Stochastic Stimulus Engines for Pareidolia, Gestalt Apperception & Semiotic Projection</a>
+              </h2>
+            </div>
+            <p class="travel-card-body">
+                Generate visualizations that are unique to the minds eye for inspiration on 'what do you see?'. Create unique static Asemic Archetypal Glyhps, unique sigils. Like a unique tattoo for the mind.
+            </p>
+            <div class="mt-4 pt-3 border-t border-white/10">
+              <a href="/perception.html" class="text-sm font-medium text-sky-400 hover:text-sky-300 transition">
+                Open Perception Studio &rarr;
+              </a>
+            </div>
+          </article>
+
+        </section>
+      </article>
+    </section>
+
+    <footer class="max-w-5xl mx-auto px-5 pt-10 text-center text-xs text-slate-400">
+        &copy; 2026 Kalvir Sandhu. All rights reserved.
+    </footer>
+
   </main>
 
   <!-- =====================================================================
@@ -1268,7 +1391,7 @@
       // 1. STATE & DOM REFERENCES
       // -------------------------------------------------------------------
       const state = {
-        currentView: 'home', // 'home' | 'cv' | 'travels'
+        currentView: 'home', // 'home' | 'cv' | 'travels' | 'projects'
         micActive: false,
         audioContext: null,
         analyser: null,
@@ -1293,6 +1416,7 @@
       const contentContainer = document.getElementById('content-container');
       const sectionCv = document.getElementById('section-cv');
       const sectionTravels = document.getElementById('section-travels');
+      const sectionProjects = document.getElementById('section-projects');
 
       const micToggleBtn = document.getElementById('mic-toggle-btn');
       const micBtnText = document.getElementById('mic-btn-text');
@@ -1764,7 +1888,7 @@
       // 5. NAVIGATION & SPATIAL TRANSITION (FULLSCREEN <-> TOP-RIGHT PIP)
       // -------------------------------------------------------------------
       function navigateTo(view, pushHash = true) {
-        if (!['home', 'cv', 'travels'].includes(view)) view = 'home';
+        if (!['home', 'cv', 'travels', 'projects'].includes(view)) view = 'home';
         state.currentView = view;
 
         // Update active states on all nav buttons
@@ -1787,6 +1911,7 @@
           contentContainer.classList.remove('active');
           sectionCv.classList.remove('active');
           sectionTravels.classList.remove('active');
+          sectionProjects.classList.remove('active');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
           // Dock Three.js visualizer smoothly into top-right PIP widget
@@ -1795,13 +1920,9 @@
           topNav.classList.add('visible');
           contentContainer.classList.add('active');
 
-          if (view === 'cv') {
-            sectionCv.classList.add('active');
-            sectionTravels.classList.remove('active');
-          } else if (view === 'travels') {
-            sectionTravels.classList.add('active');
-            sectionCv.classList.remove('active');
-          }
+          sectionCv.classList.toggle('active', view === 'cv');
+          sectionTravels.classList.toggle('active', view === 'travels');
+          sectionProjects.classList.toggle('active', view === 'projects');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1847,7 +1968,7 @@
 
       // Initialize view from URL hash if present
       const initialHash = window.location.hash.replace('#', '');
-      if (initialHash === 'cv' || initialHash === 'travels') {
+      if (initialHash === 'cv' || initialHash === 'travels' || initialHash === 'projects') {
         navigateTo(initialHash, false);
       }
 

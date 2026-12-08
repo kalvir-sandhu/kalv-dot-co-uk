@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaultPad • Encrypted 8-Page Note Editor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Top Navigation & Controls Header -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+
+            <!-- Left: Brand & Encryption Badge -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <div class="hidden sm:flex flex-col">
+                    <span class="text-sm font-semibold tracking-tight leading-none">VaultPad</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                        AES-256-GCM
+                    </span>
+                </div>
+            </div>
+
+            <!-- Center: 8 Pagination Dots -->
+            <nav aria-label="Page Navigation" class="flex flex-col items-center">
+                <div id="pagination-dots" class="flex items-center gap-1.5 sm:gap-2.5 bg-slate-100/90 dark:bg-slate-800/90 px-3 py-1.5 rounded-full border border-slate-200/70 dark:border-slate-700/70 shadow-inner">
+                    <!-- 8 Dots rendered dynamically via JS -->
+                </div>
+            </nav>
+
+            <!-- Right: Export & Load Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Archive / Filed Away Vault Drawer Toggle -->
+                <button id="btn-open-vault" type="button" title="Browse Filed Away Titles"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                    <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                    </svg>
+                    <span class="hidden md:inline">Filed</span>
+                    <span id="filed-total-badge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-mono">0</span>
+                </button>
+
+                <button id="btn-load" type="button" title="Load Encrypted JSON Backup"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                    <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span class="hidden sm:inline">Load</span>
+                </button>
+
+                <button id="btn-export" type="button" title="Export Private Key & Encrypted Pages as JSON"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span class="hidden sm:inline">Export</span>
+                </button>
+
+                <!-- Fullscreen Toggle Icon Button -->
+                <button id="btn-fullscreen" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen"
+                    class="inline-flex items-center justify-center p-1.5 sm:p-2 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                    <svg id="icon-fullscreen-enter" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                    <svg id="icon-fullscreen-exit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m5 5L3 3m12 6V4h5m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6v5h5m-5-5l6 6" />
+                    </svg>
+                </button>
+
+                <!-- Hidden File Input for JSON Import -->
+                <input type="file" id="file-input" accept=".json,application/json" class="hidden" />
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Distraction-Free Editor Container (8-Page Workspace View) -->
+    <main id="workspace-8s-view" class="flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- Sub-header Toolbar: Page Indicator, Encryption Status & Font Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
+            <div class="flex items-center gap-3">
+                <h1 id="page-title" class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
+                    Page 1 of 8
+                </h1>
+                <span id="page-has-content-pill" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
+                    Encrypted Block
+                </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- Contextual "File Away" Button (Visible when text is selected) -->
+                <button id="btn-file-away-trigger" type="button"
+                    class="hidden items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white shadow-sm animate-fade-in transition-all cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                    </svg>
+                    <span>File Away</span>
+                    <span id="selected-char-badge" class="text-[10px] opacity-85 font-mono"></span>
+                </button>
+
+                <!-- Encryption & Save Status -->
+                <div id="status-indicator" class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <svg id="status-icon" class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span id="status-text">AES-256 Encrypted • Saved locally</span>
+                </div>
+
+                <!-- Font Family Toggle (Sans / Monospace) -->
+                <button id="btn-font-toggle" type="button" title="Toggle Sans / Monospace Font"
+                    class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                    Sans
+                </button>
+            </div>
+        </div>
+
+        <!-- Writing Surface Card -->
+        <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/90 dark:border-slate-800/90 overflow-hidden transition-all focus-within:ring-2 focus-within:ring-indigo-500/30 focus-within:border-indigo-500/50">
+            <!-- Editor & Vertical HMAC Signature Strip Wrapper -->
+            <div id="editor-frame" class="flex-1 flex flex-row items-stretch min-h-[55vh] relative">
+                <textarea
+                    id="editor-textarea"
+                    placeholder="Start typing on this encrypted page... Your text is automatically encrypted with AES-GCM 256-bit before touching local storage."
+                    spellcheck="true"
+                    class="flex-1 w-full min-h-[55vh] p-5 sm:p-8 bg-transparent resize-none border-0 focus:outline-none text-base sm:text-[17px] leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-sans"
+                ></textarea>
+
+                <!-- Vertical HMAC-SHA-256 Braille-Like Dot-Matrix Strip (~50px wide, full height of text frame) -->
+                <div id="hmac-strip-container"
+                     title="Live HMAC-SHA-256 Signature (256-bit dot matrix)"
+                     class="w-[50px] shrink-0 border-l border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/50 relative select-none group cursor-crosshair overflow-hidden">
+                    <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 Braille Signature Visualization" class="absolute inset-0 w-full h-full block"></canvas>
+
+                    <!-- Hover Tooltip displaying full/truncated HMAC-SHA-256 hex digest -->
+                    <div id="hmac-tooltip"
+                         class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-[58px] top-3 z-20 w-56 p-2.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-lg border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-sm">
+                        <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider text-indigo-400 mb-1">
+                            <span>HMAC-SHA-256</span>
+                            <span>256-Bit</span>
+                        </div>
+                        <div id="hmac-hex-preview" class="break-all text-slate-200 select-all">Computing...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editor Bottom Metadata Bar -->
+            <div class="px-5 sm:px-8 py-3 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-4">
+                    <span id="word-count">0 words</span>
+                    <span id="char-count">0 characters</span>
+                </div>
+                <div class="flex items-center gap-3 font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                    <div class="hidden sm:flex items-center gap-1.5" title="Truncated HMAC-SHA-256 Signature of current page">
+                        <span>HMAC:</span>
+                        <span id="hmac-short-badge" class="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">--------</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span>Key ID:</span>
+                        <span id="key-fingerprint" class="px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Initializing...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Keyboard Hint & Page Stepper (Mobile & Desktop friendly) -->
+        <div class="mt-4 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
+            <button id="btn-prev-page" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                Previous Page
+            </button>
+            <span id="keyboard-shortcut-hint" class="hidden sm:inline">Tip: Use <kbd id="mod-key-1" class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Alt</kbd> + <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">1–8</kbd> or <kbd id="mod-key-2" class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Alt</kbd> + <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">←/→</kbd></span>
+            <button id="btn-next-page" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
+                Next Page
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        </div>
+    </main>
+
+    <!-- Filed Away Archive View (Hidden until opened) -->
+    <section id="filed-archive-view" class="hidden flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- Top Archive Header with Back Button to the 8s -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
+            <div class="flex items-center gap-3">
+                <button id="btn-back-to-8s" type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all shadow-xs cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    <span>Back to 8s</span>
+                </button>
+                <div>
+                    <h2 id="archive-view-heading" class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
+                        Filed Away Titles
+                    </h2>
+                    <p id="archive-view-subheading" class="text-xs text-slate-500 dark:text-slate-400">
+                        All clipped blocks are encrypted with AES-256-GCM
+                    </p>
+                </div>
+            </div>
+
+            <!-- Secondary Back to All Titles button when inspecting a single title -->
+            <button id="btn-back-to-titles-list" type="button"
+                class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>All Titles</span>
+            </button>
+        </div>
+
+        <!-- Master Titles List & Regex Search Widget -->
+        <div id="archive-titles-panel" class="flex-1 flex flex-col gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
+                <label for="archive-search-input" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
+                    Search Titles (supports simple regex, e.g. <code class="font-mono text-indigo-600 dark:text-indigo-400">^work|idea</code>)
+                </label>
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input id="archive-search-input" type="text" placeholder="Filter titles by text or regex..."
+                        class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500" />
+                </div>
+            </div>
+
+            <div id="archive-titles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+
+        <!-- Detail View for a Selected Title's Filed Away Snippets -->
+        <div id="archive-entries-panel" class="hidden flex-1 flex flex-col gap-3">
+            <div id="archive-entries-list" class="flex flex-col gap-3">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </section>
+
+    <!-- File Away Modal Dialog (Title Input, Last 5 Recent Titles & Live Regex Matching) -->
+    <div id="file-away-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                        </svg>
+                    </span>
+                    <h3 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">File Away Selection</h3>
+                </div>
+                <button id="btn-close-file-modal" type="button" aria-label="Close modal"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 flex flex-col gap-4">
+                <!-- Selected Snippet Preview -->
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 font-mono max-h-24 overflow-y-auto whitespace-pre-wrap" id="file-away-snippet-preview"></div>
+
+                <!-- Title Input -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="file-away-title-input" class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                            Destination Title
+                        </label>
+                        <span id="file-away-mode-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                            Type a title & press Enter
+                        </span>
+                    </div>
+                    <input id="file-away-title-input" type="text" autocomplete="off"
+                        placeholder="Enter existing or new title (supports regex search)..."
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500" />
+                </div>
+
+                <!-- Recently Used Titles (Last 5) -->
+                <div id="recent-titles-section" class="hidden">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+                        Recently Used Titles
+                    </div>
+                    <div id="recent-titles-chips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Live Regex Search Matches / New Title Creation Indicator -->
+                <div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+                        Matching Titles
+                    </div>
+                    <div id="file-away-matches-list" class="max-h-40 overflow-y-auto flex flex-col gap-1.5">
+                        <!-- Dynamically updated as user types -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">Press <kbd class="px-1.5 py-0.5 font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Enter</kbd> to file away</span>
+                <div class="flex items-center gap-2">
+                    <button id="btn-cancel-file-away" type="button"
+                        class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                        Cancel
+                    </button>
+                    <button id="btn-confirm-file-away" type="button"
+                        class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 shadow-xs transition-colors cursor-pointer">
+                        File Away
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Copyright Notice -->
+    <footer class="mt-auto py-6 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <div class="max-w-4xl mx-auto px-4">
+            <p>
+                &copy; 2026 <a href="https://kalv.co.uk" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors">Kalvir Sandhu</a>. All client-side data encrypted locally.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Application Logic & Web Crypto Implementation -->
+    <script>
+        (function () {
+            'use strict';
+
+            /**
+             * Constants & Storage Keys
+             */
+            const TOTAL_PAGES = 8;
+            const STORAGE_KEY_JWK = 'vaultpad_private_key_jwk_v1';
+            const STORAGE_PAGE_PREFIX = 'vaultpad_encrypted_page_';
+            const STORAGE_FILED_VAULT = 'vaultpad_encrypted_filed_vault_v1';
+            const STORAGE_ACTIVE_PAGE = 'vaultpad_active_page_v1';
+            const STORAGE_FONT_PREF = 'vaultpad_font_pref_v1';
+
+            /**
+             * Platform Detection (Mac uses Cmd/Meta, Windows/Linux uses Alt)
+             */
+            const isMacPlatform = typeof navigator !== 'undefined' &&
+                (/Mac|iPod|iPhone|iPad/i.test(navigator.platform || '') || /Mac OS X/i.test(navigator.userAgent || ''));
+
+            /**
+             * Application State
+             */
+            let cryptoKey = null;          // Imported CryptoKey (AES-GCM 256-bit)
+            let hmacCryptoKey = null;      // Deterministically derived CryptoKey (HMAC-SHA-256)
+            let exportedKeyJwk = null;     // Raw JWK object stored in localStorage
+            let currentHmacBytes = new Uint8Array(32); // Latest 256-bit (32-byte) HMAC digest
+            let currentPage = 1;           // 1 through 8
+            let saveTimeout = null;        // Debounce timer for auto-encryption
+            let isMono = false;            // Font toggle state
+            let pendingSelectionText = ''; // Currently selected text ready to file away
+            let filedVaultData = {         // Decrypted in-memory structure for filed items (persisted encrypted)
+                recentTitles: [],          // Last 5 used title strings (most recent first)
+                titles: {}                 // { [titleName]: [{ id, text, savedAt, sourcePage }] }
+            };
+            let activeArchiveTitle = null; // Currently inspected title in Archive detail view
+
+            /**
+             * DOM Element References
+             */
+            const workspace8sView = document.getElementById('workspace-8s-view');
+            const filedArchiveView = document.getElementById('filed-archive-view');
+            const dotsContainer = document.getElementById('pagination-dots');
+            const pageTitleEl = document.getElementById('page-title');
+            const pageContentPill = document.getElementById('page-has-content-pill');
+            const editorFrameEl = document.getElementById('editor-frame');
+            const textareaEl = document.getElementById('editor-textarea');
+            const hmacStripContainer = document.getElementById('hmac-strip-container');
+            const hmacCanvas = document.getElementById('hmac-canvas');
+            const hmacHexPreviewEl = document.getElementById('hmac-hex-preview');
+            const hmacShortBadgeEl = document.getElementById('hmac-short-badge');
+            const statusTextEl = document.getElementById('status-text');
+            const statusIconEl = document.getElementById('status-icon');
+            const wordCountEl = document.getElementById('word-count');
+            const charCountEl = document.getElementById('char-count');
+            const keyFingerprintEl = document.getElementById('key-fingerprint');
+            const btnPrevPage = document.getElementById('btn-prev-page');
+            const btnNextPage = document.getElementById('btn-next-page');
+            const btnExport = document.getElementById('btn-export');
+            const btnLoad = document.getElementById('btn-load');
+            const btnFullscreen = document.getElementById('btn-fullscreen');
+            const iconFullscreenEnter = document.getElementById('icon-fullscreen-enter');
+            const iconFullscreenExit = document.getElementById('icon-fullscreen-exit');
+            const fileInput = document.getElementById('file-input');
+            const btnFontToggle = document.getElementById('btn-font-toggle');
+            const toastContainer = document.getElementById('toast-container');
+
+            // File Away & Archive DOM Elements
+            const btnFileAwayTrigger = document.getElementById('btn-file-away-trigger');
+            const selectedCharBadge = document.getElementById('selected-char-badge');
+            const btnOpenVault = document.getElementById('btn-open-vault');
+            const filedTotalBadge = document.getElementById('filed-total-badge');
+            const btnBackTo8s = document.getElementById('btn-back-to-8s');
+            const btnBackToTitlesList = document.getElementById('btn-back-to-titles-list');
+            const archiveViewHeading = document.getElementById('archive-view-heading');
+            const archiveViewSubheading = document.getElementById('archive-view-subheading');
+            const archiveTitlesPanel = document.getElementById('archive-titles-panel');
+            const archiveSearchInput = document.getElementById('archive-search-input');
+            const archiveTitlesGrid = document.getElementById('archive-titles-grid');
+            const archiveEntriesPanel = document.getElementById('archive-entries-panel');
+            const archiveEntriesList = document.getElementById('archive-entries-list');
+
+            // File Away Modal DOM Elements
+            const fileAwayModal = document.getElementById('file-away-modal');
+            const btnCloseFileModal = document.getElementById('btn-close-file-modal');
+            const btnCancelFileAway = document.getElementById('btn-cancel-file-away');
+            const btnConfirmFileAway = document.getElementById('btn-confirm-file-away');
+            const fileAwaySnippetPreview = document.getElementById('file-away-snippet-preview');
+            const fileAwayTitleInput = document.getElementById('file-away-title-input');
+            const fileAwayModeBadge = document.getElementById('file-away-mode-badge');
+            const recentTitlesSection = document.getElementById('recent-titles-section');
+            const recentTitlesChips = document.getElementById('recent-titles-chips');
+            const fileAwayMatchesList = document.getElementById('file-away-matches-list');
+
+            /**
+             * Update OS-aware shortcut hints on load
+             */
+            function applyPlatformShortcutLabels() {
+                const label = isMacPlatform ? '⌘ Cmd' : 'Alt';
+                const mod1 = document.getElementById('mod-key-1');
+                const mod2 = document.getElementById('mod-key-2');
+                if (mod1) mod1.textContent = label;
+                if (mod2) mod2.textContent = label;
+            }
+
+            /**
+             * Binary / Base64 Encoding Utilities
+             */
+            function arrayBufferToBase64(buffer) {
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return window.btoa(binary);
+            }
+
+            function base64ToArrayBuffer(base64) {
+                const binary = window.atob(base64);
+                const len = binary.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return bytes.buffer;
+            }
+
+            function bytesToHex(bytes) {
+                return Array.from(bytes)
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join('');
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function buildSafeRegex(query) {
+                const trimmed = (query || '').trim();
+                if (!trimmed) return null;
+                try {
+                    return new RegExp(trimmed, 'i');
+                } catch (e) {
+                    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    return new RegExp(escaped, 'i');
+                }
+            }
+
+            /**
+             * Derive deterministic HMAC-SHA-256 signing key from the private AES-GCM key
+             */
+            async function deriveHmacKeyFromJwk(jwk) {
+                const rawKeyBytes = base64ToArrayBuffer(jwk.k.replace(/-/g, '+').replace(/_/g, '/'));
+                return await window.crypto.subtle.importKey(
+                    'raw',
+                    rawKeyBytes,
+                    { name: 'HMAC', hash: { name: 'SHA-256' } },
+                    false,
+                    ['sign']
+                );
+            }
+
+            /**
+             * Compute HMAC-SHA-256 of the full text and update the vertical braille dot matrix
+             */
+            async function updateHmacVisualization(text) {
+                if (!hmacCryptoKey) return;
+                try {
+                    const encoder = new TextEncoder();
+                    const data = encoder.encode(text || '');
+                    const signatureBuffer = await window.crypto.subtle.sign('HMAC', hmacCryptoKey, data);
+                    currentHmacBytes = new Uint8Array(signatureBuffer);
+
+                    const hex = bytesToHex(currentHmacBytes);
+                    if (hmacHexPreviewEl) hmacHexPreviewEl.textContent = hex;
+                    if (hmacShortBadgeEl) hmacShortBadgeEl.textContent = hex.slice(0, 8) + '…' + hex.slice(-4);
+
+                    drawHmacBrailleMatrix();
+                } catch (err) {
+                    console.error('HMAC computation failed:', err);
+                }
+            }
+
+            /**
+             * Render the 256-bit HMAC signature as a 4-column x 64-row braille-like vertical dot matrix
+             */
+            function drawHmacBrailleMatrix() {
+                if (!hmacCanvas) return;
+                const containerEl = hmacStripContainer || editorFrameEl || hmacCanvas.parentElement;
+                const width = Math.max(50, Math.round((containerEl && containerEl.clientWidth) || 50));
+                const height = Math.max(200, Math.round((containerEl && containerEl.clientHeight) || 400));
+                const dpr = window.devicePixelRatio || 1;
+
+                const targetWidth = Math.round(width * dpr);
+                const targetHeight = Math.round(height * dpr);
+                if (hmacCanvas.width !== targetWidth) hmacCanvas.width = targetWidth;
+                if (hmacCanvas.height !== targetHeight) hmacCanvas.height = targetHeight;
+
+                const ctx = hmacCanvas.getContext('2d');
+                if (!ctx) return;
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, width, height);
+
+                const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const cols = 4;
+                const rows = 64;
+                const padX = 10;
+                const padY = 12;
+                const usableW = width - padX * 2;
+                const usableH = height - padY * 2;
+                const colStep = usableW / (cols - 1);
+                const rowStep = usableH / (rows - 1);
+                const activeRadius = Math.min(2.6, Math.max(1.5, Math.min(colStep * 0.28, rowStep * 0.34)));
+                const inactiveRadius = Math.max(0.85, activeRadius * 0.45);
+
+                for (let row = 0; row < rows; row++) {
+                    const byteIndex = Math.floor(row / 2);
+                    const highNibble = (row % 2) === 0;
+                    const byteVal = currentHmacBytes[byteIndex] || 0;
+                    const y = padY + row * rowStep;
+
+                    if (row > 0 && row % 8 === 0) {
+                        ctx.beginPath();
+                        ctx.moveTo(padX - 3, y - rowStep * 0.5);
+                        ctx.lineTo(width - padX + 3, y - rowStep * 0.5);
+                        ctx.strokeStyle = isDark ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.12)';
+                        ctx.lineWidth = 0.75;
+                        ctx.stroke();
+                    }
+
+                    for (let col = 0; col < cols; col++) {
+                        const bitShift = highNibble ? (7 - col) : (3 - col);
+                        const isSet = ((byteVal >> bitShift) & 1) === 1;
+                        const x = padX + col * colStep;
+
+                        ctx.beginPath();
+                        if (isSet) {
+                            ctx.arc(x, y, activeRadius, 0, Math.PI * 2);
+                            ctx.fillStyle = isDark ? '#818cf8' : '#4f46e5';
+                            ctx.fill();
+                        } else {
+                            ctx.arc(x, y, inactiveRadius, 0, Math.PI * 2);
+                            ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.22)';
+                            ctx.fill();
+                        }
+                    }
+                }
+            }
+
+            /**
+             * Initialize or Retrieve Private AES-GCM 256-bit Key from localStorage
+             */
+            async function initCryptoKey() {
+                try {
+                    const storedJwkStr = localStorage.getItem(STORAGE_KEY_JWK);
+                    if (storedJwkStr) {
+                        exportedKeyJwk = JSON.parse(storedJwkStr);
+                        cryptoKey = await window.crypto.subtle.importKey(
+                            'jwk',
+                            exportedKeyJwk,
+                            { name: 'AES-GCM', length: 256 },
+                            true,
+                            ['encrypt', 'decrypt']
+                        );
+                    } else {
+                        cryptoKey = await window.crypto.subtle.generateKey(
+                            { name: 'AES-GCM', length: 256 },
+                            true,
+                            ['encrypt', 'decrypt']
+                        );
+                        exportedKeyJwk = await window.crypto.subtle.exportKey('jwk', cryptoKey);
+                        localStorage.setItem(STORAGE_KEY_JWK, JSON.stringify(exportedKeyJwk));
+                    }
+                    hmacCryptoKey = await deriveHmacKeyFromJwk(exportedKeyJwk);
+                    await updateKeyFingerprint(exportedKeyJwk);
+                } catch (err) {
+                    console.error('Web Crypto key initialization error:', err);
+                    setStatus('Encryption Error', true);
+                    showToast('Failed to initialize encryption key.', 'error');
+                }
+            }
+
+            /**
+             * Compute a short SHA-256 fingerprint of the private key for display
+             */
+            async function updateKeyFingerprint(jwk) {
+                try {
+                    const encoder = new TextEncoder();
+                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoder.encode(jwk.k));
+                    const hashArray = Array.from(new Uint8Array(hashBuffer));
+                    const hex = hashArray.slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+                    if (keyFingerprintEl) keyFingerprintEl.textContent = hex;
+                } catch (e) {
+                    if (keyFingerprintEl) keyFingerprintEl.textContent = 'AES-256';
+                }
+            }
+
+            /**
+             * Encrypt arbitrary string with AES-GCM 256-bit and fresh 96-bit IV
+             */
+            async function encryptPayload(plaintext) {
+                const iv = window.crypto.getRandomValues(new Uint8Array(12));
+                const encoder = new TextEncoder();
+                const encoded = encoder.encode(plaintext);
+                const ciphertextBuffer = await window.crypto.subtle.encrypt(
+                    { name: 'AES-GCM', iv: iv },
+                    cryptoKey,
+                    encoded
+                );
+                return {
+                    iv: arrayBufferToBase64(iv.buffer),
+                    ciphertext: arrayBufferToBase64(ciphertextBuffer),
+                    updatedAt: new Date().toISOString()
+                };
+            }
+
+            /**
+             * Decrypt an { iv, ciphertext } block back to UTF-8 string
+             */
+            async function decryptPayload(block) {
+                const iv = new Uint8Array(base64ToArrayBuffer(block.iv));
+                const ciphertext = base64ToArrayBuffer(block.ciphertext);
+                const decryptedBuffer = await window.crypto.subtle.decrypt(
+                    { name: 'AES-GCM', iv: iv },
+                    cryptoKey,
+                    ciphertext
+                );
+                const decoder = new TextDecoder();
+                return decoder.decode(decryptedBuffer);
+            }
+
+            /**
+             * Encrypt and store a specific page (1..8) in localStorage
+             */
+            async function encryptAndSavePage(pageNum, plaintext) {
+                if (!cryptoKey) return;
+                try {
+                    const storageKey = `${STORAGE_PAGE_PREFIX}${pageNum}`;
+                    if (!plaintext) {
+                        localStorage.removeItem(storageKey);
+                    } else {
+                        const encryptedBlock = await encryptPayload(plaintext);
+                        localStorage.setItem(storageKey, JSON.stringify(encryptedBlock));
+                    }
+                    setStatus('AES-256 Encrypted • Saved locally', false);
+                    renderPaginationDots();
+                    updatePageContentPill(pageNum);
+                } catch (err) {
+                    console.error('Error encrypting page:', err);
+                    setStatus('Encryption failed', true);
+                }
+            }
+
+            /**
+             * Load and decrypt a specific page (1..8) from localStorage
+             */
+            async function decryptPage(pageNum) {
+                if (!cryptoKey) return '';
+                const raw = localStorage.getItem(`${STORAGE_PAGE_PREFIX}${pageNum}`);
+                if (!raw) return '';
+                try {
+                    const parsed = JSON.parse(raw);
+                    return await decryptPayload(parsed);
+                } catch (err) {
+                    console.error(`Decryption failed for page ${pageNum}:`, err);
+                    showToast(`Could not decrypt Page ${pageNum}. Key mismatch or corrupted data.`, 'error');
+                    return '';
+                }
+            }
+
+            /**
+             * Check whether a given page currently holds encrypted ciphertext
+             */
+            function pageHasEncryptedContent(pageNum) {
+                return Boolean(localStorage.getItem(`${STORAGE_PAGE_PREFIX}${pageNum}`));
+            }
+
+            function updatePageContentPill(pageNum) {
+                if (!pageContentPill) return;
+                if (pageHasEncryptedContent(pageNum)) {
+                    pageContentPill.classList.remove('hidden');
+                } else {
+                    pageContentPill.classList.add('hidden');
+                }
+            }
+
+            /**
+             * Update Word & Character counters
+             */
+            function updateCounts(text) {
+                const chars = text.length;
+                const trimmed = text.trim();
+                const words = trimmed ? trimmed.split(/\s+/).length : 0;
+                if (wordCountEl) wordCountEl.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+                if (charCountEl) charCountEl.textContent = `${chars} ${chars === 1 ? 'character' : 'characters'}`;
+            }
+
+            /**
+             * Render the 8 navigation dots in the top bar
+             */
+            function renderPaginationDots() {
+                if (!dotsContainer) return;
+                dotsContainer.innerHTML = '';
+                for (let i = 1; i <= TOTAL_PAGES; i++) {
+                    const isActive = i === currentPage && !filedArchiveView.classList.contains('hidden') === false;
+                    const isCurrentWorkspacePage = i === currentPage;
+                    const hasData = pageHasEncryptedContent(i);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('aria-label', `Go to Page ${i}${hasData ? ' (has encrypted text)' : ''}`);
+                    btn.title = `Page ${i}${hasData ? ' • Encrypted content stored' : ' • Empty'}`;
+                    btn.className = [
+                        'relative w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/50',
+                        isCurrentWorkspacePage
+                            ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm scale-110'
+                            : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/80 text-slate-500 dark:text-slate-400'
+                    ].join(' ');
+
+                    const dot = document.createElement('span');
+                    dot.className = [
+                        'rounded-full transition-all',
+                        isCurrentWorkspacePage
+                            ? 'w-2 h-2 bg-white'
+                            : hasData
+                                ? 'w-2 h-2 bg-indigo-500 dark:bg-indigo-400'
+                                : 'w-1.5 h-1.5 bg-slate-400/70 dark:bg-slate-500/70'
+                    ].join(' ');
+
+                    btn.appendChild(dot);
+                    btn.addEventListener('click', () => {
+                        showWorkspace8sView();
+                        switchPage(i);
+                    });
+                    dotsContainer.appendChild(btn);
+                }
+            }
+
+            /**
+             * Switch active editor page (1..8)
+             */
+            async function switchPage(targetPage) {
+                if (targetPage < 1 || targetPage > TOTAL_PAGES) return;
+
+                if (saveTimeout) {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = null;
+                    await encryptAndSavePage(currentPage, textareaEl.value);
+                }
+
+                currentPage = targetPage;
+                localStorage.setItem(STORAGE_ACTIVE_PAGE, String(currentPage));
+
+                pageTitleEl.textContent = `Page ${currentPage} of ${TOTAL_PAGES}`;
+                btnPrevPage.disabled = currentPage === 1;
+                btnNextPage.disabled = currentPage === TOTAL_PAGES;
+                hideFileAwayTrigger();
+
+                const decryptedText = await decryptPage(currentPage);
+                textareaEl.value = decryptedText;
+                updateCounts(decryptedText);
+                updatePageContentPill(currentPage);
+                renderPaginationDots();
+                await updateHmacVisualization(decryptedText);
+            }
+
+            /**
+             * Filed Away Vault Persistence (Encrypted with the same AES-256-GCM key)
+             */
+            async function saveEncryptedFiledVault() {
+                if (!cryptoKey) return;
+                try {
+                    const serialized = JSON.stringify(filedVaultData);
+                    const encryptedBlock = await encryptPayload(serialized);
+                    localStorage.setItem(STORAGE_FILED_VAULT, JSON.stringify(encryptedBlock));
+                    updateFiledBadgeCount();
+                } catch (err) {
+                    console.error('Failed to encrypt filed vault:', err);
+                    showToast('Failed to save encrypted filed item.', 'error');
+                }
+            }
+
+            async function loadEncryptedFiledVault() {
+                filedVaultData = { recentTitles: [], titles: {} };
+                if (!cryptoKey) {
+                    updateFiledBadgeCount();
+                    return;
+                }
+                const raw = localStorage.getItem(STORAGE_FILED_VAULT);
+                if (!raw) {
+                    updateFiledBadgeCount();
+                    return;
+                }
+                try {
+                    const parsedBlock = JSON.parse(raw);
+                    const decryptedJson = await decryptPayload(parsedBlock);
+                    const parsedData = JSON.parse(decryptedJson);
+                    filedVaultData = {
+                        recentTitles: Array.isArray(parsedData.recentTitles) ? parsedData.recentTitles.slice(0, 5) : [],
+                        titles: (parsedData.titles && typeof parsedData.titles === 'object') ? parsedData.titles : {}
+                    };
+                } catch (err) {
+                    console.error('Failed to decrypt filed vault:', err);
+                }
+                updateFiledBadgeCount();
+            }
+
+            function updateFiledBadgeCount() {
+                if (!filedTotalBadge) return;
+                let totalSnippets = 0;
+                Object.values(filedVaultData.titles).forEach(arr => {
+                    if (Array.isArray(arr)) totalSnippets += arr.length;
+                });
+                filedTotalBadge.textContent = String(totalSnippets);
+            }
+
+            /**
+             * Selection Detection on the 8-Page Editor for "File Away" Button
+             */
+            function checkEditorSelection() {
+                if (!textareaEl || !btnFileAwayTrigger) return;
+                const start = textareaEl.selectionStart;
+                const end = textareaEl.selectionEnd;
+                const selected = textareaEl.value.substring(start, end).trim();
+
+                if (selected.length > 0) {
+                    pendingSelectionText = textareaEl.value.substring(start, end);
+                    selectedCharBadge.textContent = `(${selected.length} chars)`;
+                    btnFileAwayTrigger.classList.remove('hidden');
+                    btnFileAwayTrigger.classList.add('inline-flex');
+                } else {
+                    hideFileAwayTrigger();
+                }
+            }
+
+            function hideFileAwayTrigger() {
+                if (!btnFileAwayTrigger) return;
+                btnFileAwayTrigger.classList.add('hidden');
+                btnFileAwayTrigger.classList.remove('inline-flex');
+            }
+
+            /**
+             * File Away Modal Workflow (Last 5 Recent Titles + Live Regex Search / Create New)
+             */
+            function openFileAwayModal() {
+                const start = textareaEl.selectionStart;
+                const end = textareaEl.selectionEnd;
+                const selected = textareaEl.value.substring(start, end);
+                if (!selected || !selected.trim()) {
+                    showToast('Select a block of text first to file it away.', 'info');
+                    return;
+                }
+                pendingSelectionText = selected;
+                fileAwaySnippetPreview.textContent = selected;
+                fileAwayTitleInput.value = '';
+
+                renderRecentTitlesChips();
+                updateFileAwayMatches('');
+
+                fileAwayModal.classList.remove('hidden');
+                setTimeout(() => fileAwayTitleInput.focus(), 20);
+            }
+
+            function closeFileAwayModal() {
+                fileAwayModal.classList.add('hidden');
+                fileAwayTitleInput.value = '';
+            }
+
+            function renderRecentTitlesChips() {
+                const existingTitles = Object.keys(filedVaultData.titles);
+                const validRecents = (filedVaultData.recentTitles || [])
+                    .filter(t => existingTitles.includes(t))
+                    .slice(0, 5);
+
+                if (validRecents.length === 0) {
+                    recentTitlesSection.classList.add('hidden');
+                    recentTitlesChips.innerHTML = '';
+                    return;
+                }
+
+                recentTitlesSection.classList.remove('hidden');
+                recentTitlesChips.innerHTML = '';
+                validRecents.forEach(title => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer';
+                    chip.textContent = title;
+                    chip.addEventListener('click', () => {
+                        fileAwayTitleInput.value = title;
+                        updateFileAwayMatches(title);
+                        fileAwayTitleInput.focus();
+                    });
+                    recentTitlesChips.appendChild(chip);
+                });
+            }
+
+            function updateFileAwayMatches(rawQuery) {
+                const query = (rawQuery || '').trim();
+                const allTitles = Object.keys(filedVaultData.titles).sort((a, b) => a.localeCompare(b));
+                const exactMatch = allTitles.find(t => t.toLowerCase() === query.toLowerCase());
+
+                fileAwayMatchesList.innerHTML = '';
+
+                if (!query) {
+                    fileAwayModeBadge.textContent = 'Type a title & press Enter';
+                    fileAwayModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+
+                    if (allTitles.length === 0) {
+                        fileAwayMatchesList.innerHTML = '<div class="text-xs text-slate-400 dark:text-slate-500 py-2">No existing titles yet. Type a name to create your first title.</div>';
+                    } else {
+                        allTitles.forEach(title => {
+                            fileAwayMatchesList.appendChild(createTitleMatchRow(title, filedVaultData.titles[title].length));
+                        });
+                    }
+                    return;
+                }
+
+                const regex = buildSafeRegex(query);
+                const matchedTitles = regex ? allTitles.filter(t => regex.test(t)) : allTitles;
+
+                if (exactMatch) {
+                    fileAwayModeBadge.textContent = `Append to "${exactMatch}"`;
+                    fileAwayModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60';
+                } else {
+                    fileAwayModeBadge.textContent = `Will create new title "${query}"`;
+                    fileAwayModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60';
+                }
+
+                if (!exactMatch) {
+                    const createBanner = document.createElement('button');
+                    createBanner.type = 'button';
+                    createBanner.className = 'w-full text-left px-3 py-2 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/80 text-xs flex items-center justify-between hover:bg-indigo-100/80 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer';
+                    createBanner.innerHTML = `
+                        <span class="font-medium text-indigo-700 dark:text-indigo-300">+ Create new title <strong class="font-semibold">"${escapeHtml(query)}"</strong></span>
+                        <span class="text-[10px] font-mono text-indigo-500">Enter ↵</span>
+                    `;
+                    createBanner.addEventListener('click', () => commitFileAway(query));
+                    fileAwayMatchesList.appendChild(createBanner);
+                }
+
+                matchedTitles.forEach(title => {
+                    fileAwayMatchesList.appendChild(createTitleMatchRow(title, filedVaultData.titles[title].length));
+                });
+            }
+
+            function createTitleMatchRow(title, count) {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 text-xs flex items-center justify-between transition-colors cursor-pointer';
+                row.innerHTML = `
+                    <span class="font-medium text-slate-800 dark:text-slate-200 truncate">${escapeHtml(title)}</span>
+                    <span class="text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0 ml-2">${count} ${count === 1 ? 'item' : 'items'}</span>
+                `;
+                row.addEventListener('click', () => {
+                    fileAwayTitleInput.value = title;
+                    commitFileAway(title);
+                });
+                return row;
+            }
+
+            async function commitFileAway(explicitTitle) {
+                const rawInput = (explicitTitle !== undefined ? explicitTitle : fileAwayTitleInput.value).trim();
+                if (!rawInput) {
+                    showToast('Please enter or select a title.', 'error');
+                    fileAwayTitleInput.focus();
+                    return;
+                }
+                if (!pendingSelectionText || !pendingSelectionText.trim()) {
+                    closeFileAwayModal();
+                    return;
+                }
+
+                // Reuse exact case-insensitive existing title if present, otherwise create new
+                const existingKey = Object.keys(filedVaultData.titles).find(
+                    t => t.toLowerCase() === rawInput.toLowerCase()
+                );
+                const finalTitle = existingKey || rawInput;
+                const isNew = !existingKey;
+
+                if (!filedVaultData.titles[finalTitle]) {
+                    filedVaultData.titles[finalTitle] = [];
+                }
+
+                filedVaultData.titles[finalTitle].unshift({
+                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                    text: pendingSelectionText,
+                    savedAt: new Date().toISOString(),
+                    sourcePage: currentPage
+                });
+
+                // Update last 5 recently used titles
+                filedVaultData.recentTitles = [
+                    finalTitle,
+                    ...(filedVaultData.recentTitles || []).filter(t => t !== finalTitle)
+                ].slice(0, 5);
+
+                await saveEncryptedFiledVault();
+                closeFileAwayModal();
+                hideFileAwayTrigger();
+                showToast(
+                    isNew
+                        ? `Created "${finalTitle}" and filed away encrypted snippet.`
+                        : `Filed away encrypted snippet under "${finalTitle}".`,
+                    'success'
+                );
+            }
+
+            /**
+             * Archive View Navigation & Rendering ("Filed" -> Titles Search -> Title Detail -> "Back to 8s")
+             */
+            function showWorkspace8sView() {
+                filedArchiveView.classList.add('hidden');
+                workspace8sView.classList.remove('hidden');
+                renderPaginationDots();
+                requestAnimationFrame(() => drawHmacBrailleMatrix());
+            }
+
+            function openFiledArchiveView() {
+                workspace8sView.classList.add('hidden');
+                filedArchiveView.classList.remove('hidden');
+                activeArchiveTitle = null;
+                archiveSearchInput.value = '';
+                renderArchiveTitlesList();
+            }
+
+            function renderArchiveTitlesList() {
+                activeArchiveTitle = null;
+                archiveViewHeading.textContent = 'Filed Away Titles';
+                archiveViewSubheading.textContent = 'Click a title to view all encrypted snippets filed under it';
+                btnBackToTitlesList.classList.add('hidden');
+                btnBackToTitlesList.classList.remove('inline-flex');
+                archiveEntriesPanel.classList.add('hidden');
+                archiveTitlesPanel.classList.remove('hidden');
+
+                const query = archiveSearchInput.value.trim();
+                const regex = buildSafeRegex(query);
+                const allTitles = Object.keys(filedVaultData.titles).sort((a, b) => a.localeCompare(b));
+                const filtered = regex ? allTitles.filter(t => regex.test(t)) : allTitles;
+
+                archiveTitlesGrid.innerHTML = '';
+
+                if (allTitles.length === 0) {
+                    archiveTitlesGrid.innerHTML = `
+                        <div class="col-span-full p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center">
+                            <p class="text-sm font-medium text-slate-700 dark:text-slate-300">No filed away titles yet</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Highlight any text on Pages 1–8 and click <strong>File Away</strong> to save encrypted snippets under a title.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (filtered.length === 0) {
+                    archiveTitlesGrid.innerHTML = `
+                        <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+                            No titles matched <code class="font-mono text-indigo-500">${escapeHtml(query)}</code>.
+                        </div>
+                    `;
+                    return;
+                }
+
+                filtered.forEach(title => {
+                    const entries = filedVaultData.titles[title] || [];
+                    const latestDate = entries[0] && entries[0].savedAt
+                        ? new Date(entries[0].savedAt).toLocaleString()
+                        : '';
+                    const previewSnippet = entries[0] ? entries[0].text : '';
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-indigo-500/60 dark:hover:border-indigo-500/60 shadow-xs transition-all flex flex-col justify-between gap-2 cursor-pointer group';
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2 w-full">
+                            <span class="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">${escapeHtml(title)}</span>
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 shrink-0">${entries.length}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 font-mono w-full">${escapeHtml(previewSnippet)}</p>
+                        <div class="text-[11px] text-slate-400 dark:text-slate-500 w-full flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                            <span>Updated ${escapeHtml(latestDate)}</span>
+                            <span class="text-indigo-500 group-hover:translate-x-0.5 transition-transform">Open →</span>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => openArchiveTitleDetail(title));
+                    archiveTitlesGrid.appendChild(card);
+                });
+            }
+
+            function openArchiveTitleDetail(title) {
+                activeArchiveTitle = title;
+                const entries = filedVaultData.titles[title] || [];
+
+                archiveViewHeading.textContent = title;
+                archiveViewSubheading.textContent = `${entries.length} encrypted ${entries.length === 1 ? 'entry' : 'entries'} saved under this title`;
+
+                btnBackToTitlesList.classList.remove('hidden');
+                btnBackToTitlesList.classList.add('inline-flex');
+                archiveTitlesPanel.classList.add('hidden');
+                archiveEntriesPanel.classList.remove('hidden');
+
+                archiveEntriesList.innerHTML = '';
+
+                if (entries.length === 0) {
+                    archiveEntriesList.innerHTML = '<div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">No snippets stored under this title.</div>';
+                    return;
+                }
+
+                entries.forEach((entry, idx) => {
+                    const card = document.createElement('article');
+                    card.className = 'p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col gap-3';
+                    const formattedDate = entry.savedAt ? new Date(entry.savedAt).toLocaleString() : 'Unknown time';
+
+                    card.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">#${entries.length - idx}</span>
+                                <span>${escapeHtml(formattedDate)}</span>
+                                ${entry.sourcePage ? `<span class="text-[11px] text-indigo-500 font-medium">• Page ${entry.sourcePage}</span>` : ''}
+                            </div>
+                            <button type="button" data-entry-id="${escapeHtml(entry.id)}" class="btn-delete-entry text-[11px] text-rose-500 hover:text-rose-600 font-medium px-2 py-0.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
+                                Delete
+                            </button>
+                        </div>
+                        <div class="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap leading-relaxed font-sans">${escapeHtml(entry.text)}</div>
+                    `;
+
+                    const deleteBtn = card.querySelector('.btn-delete-entry');
+                    if (deleteBtn) {
+                        deleteBtn.addEventListener('click', async () => {
+                            filedVaultData.titles[title] = (filedVaultData.titles[title] || []).filter(item => item.id !== entry.id);
+                            if (filedVaultData.titles[title].length === 0) {
+                                delete filedVaultData.titles[title];
+                                filedVaultData.recentTitles = (filedVaultData.recentTitles || []).filter(t => t !== title);
+                                await saveEncryptedFiledVault();
+                                renderArchiveTitlesList();
+                            } else {
+                                await saveEncryptedFiledVault();
+                                openArchiveTitleDetail(title);
+                            }
+                            showToast('Filed snippet removed.', 'info');
+                        });
+                    }
+
+                    archiveEntriesList.appendChild(card);
+                });
+            }
+
+            /**
+             * Export Private Key & All Encrypted Pages + Encrypted Filed Vault as JSON
+             */
+            async function exportBackupJson() {
+                if (!exportedKeyJwk) {
+                    showToast('No private key available to export.', 'error');
+                    return;
+                }
+
+                if (saveTimeout) {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = null;
+                    await encryptAndSavePage(currentPage, textareaEl.value);
+                }
+
+                const pagesPayload = {};
+                for (let i = 1; i <= TOTAL_PAGES; i++) {
+                    const rawBlock = localStorage.getItem(`${STORAGE_PAGE_PREFIX}${i}`);
+                    pagesPayload[`page_${i}`] = rawBlock ? JSON.parse(rawBlock) : null;
+                }
+
+                const rawFiledVault = localStorage.getItem(STORAGE_FILED_VAULT);
+                const exportObject = {
+                    application: 'VaultPad',
+                    version: 2,
+                    exportedAt: new Date().toISOString(),
+                    cipher: 'AES-GCM-256',
+                    privateKeyJwk: exportedKeyJwk,
+                    encryptedPages: pagesPayload,
+                    encryptedFiledVault: rawFiledVault ? JSON.parse(rawFiledVault) : null
+                };
+
+                const jsonString = JSON.stringify(exportObject, null, 2);
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const timestamp = new Date().toISOString().slice(0, 10);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `vaultpad-encrypted-backup-${timestamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('Exported private key & encrypted blocks to JSON.', 'success');
+            }
+
+            /**
+             * Load & Restore Private Key + Encrypted Text Blocks + Filed Vault from JSON Backup
+             */
+            async function importBackupJson(file) {
+                if (!file) return;
+                try {
+                    const text = await file.text();
+                    const data = JSON.parse(text);
+
+                    if (!data || !data.privateKeyJwk || !data.encryptedPages) {
+                        throw new Error('Invalid VaultPad JSON backup structure.');
+                    }
+
+                    const importedKey = await window.crypto.subtle.importKey(
+                        'jwk',
+                        data.privateKeyJwk,
+                        { name: 'AES-GCM', length: 256 },
+                        true,
+                        ['encrypt', 'decrypt']
+                    );
+
+                    cryptoKey = importedKey;
+                    exportedKeyJwk = data.privateKeyJwk;
+                    hmacCryptoKey = await deriveHmacKeyFromJwk(exportedKeyJwk);
+                    localStorage.setItem(STORAGE_KEY_JWK, JSON.stringify(exportedKeyJwk));
+                    await updateKeyFingerprint(exportedKeyJwk);
+
+                    for (let i = 1; i <= TOTAL_PAGES; i++) {
+                        const pageBlock = data.encryptedPages[`page_${i}`];
+                        const storageKey = `${STORAGE_PAGE_PREFIX}${i}`;
+                        if (pageBlock && pageBlock.iv && pageBlock.ciphertext) {
+                            localStorage.setItem(storageKey, JSON.stringify(pageBlock));
+                        } else {
+                            localStorage.removeItem(storageKey);
+                        }
+                    }
+
+                    if (data.encryptedFiledVault && data.encryptedFiledVault.iv && data.encryptedFiledVault.ciphertext) {
+                        localStorage.setItem(STORAGE_FILED_VAULT, JSON.stringify(data.encryptedFiledVault));
+                    } else {
+                        localStorage.removeItem(STORAGE_FILED_VAULT);
+                    }
+
+                    await loadEncryptedFiledVault();
+                    showWorkspace8sView();
+                    await switchPage(currentPage);
+                    showToast('Restored private key, 8 encrypted pages, and filed archive.', 'success');
+                } catch (err) {
+                    console.error('Import error:', err);
+                    showToast(`Failed to load backup: ${err.message}`, 'error');
+                } finally {
+                    fileInput.value = '';
+                }
+            }
+
+            /**
+             * Fullscreen Toggle Helper
+             */
+            function toggleFullscreen() {
+                try {
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen().catch(() => {
+                            showToast('Fullscreen mode was blocked by the browser.', 'info');
+                        });
+                    } else {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                } catch (e) {
+                    showToast('Fullscreen API not supported in this frame.', 'info');
+                }
+            }
+
+            function syncFullscreenIcons() {
+                const isFs = Boolean(document.fullscreenElement);
+                if (iconFullscreenEnter && iconFullscreenExit) {
+                    iconFullscreenEnter.classList.toggle('hidden', isFs);
+                    iconFullscreenExit.classList.toggle('hidden', !isFs);
+                }
+            }
+
+            /**
+             * Status Bar & Toast Notifications
+             */
+            function setStatus(message, isError = false) {
+                if (statusTextEl) statusTextEl.textContent = message;
+                if (statusIconEl) {
+                    statusIconEl.classList.toggle('text-emerald-500', !isError);
+                    statusIconEl.classList.toggle('text-rose-500', isError);
+                }
+            }
+
+            function showToast(message, type = 'info') {
+                if (!toastContainer) return;
+                const toast = document.createElement('div');
+                const borderClass = type === 'error'
+                    ? 'border-rose-500/40 bg-rose-950/90 text-rose-100'
+                    : type === 'success'
+                        ? 'border-emerald-500/40 bg-slate-900/95 text-emerald-100'
+                        : 'border-slate-700 bg-slate-900/95 text-slate-100';
+
+                toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg backdrop-blur-md text-xs sm:text-sm font-medium transition-all duration-200 ${borderClass}`;
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-1');
+                    setTimeout(() => toast.remove(), 220);
+                }, 3200);
+            }
+
+            /**
+             * Font Preference Toggle (Sans / Monospace)
+             */
+            function applyFontPreference(mono) {
+                isMono = mono;
+                if (!textareaEl || !btnFontToggle) return;
+                if (isMono) {
+                    textareaEl.classList.remove('font-sans');
+                    textareaEl.classList.add('font-mono');
+                    btnFontToggle.textContent = 'Mono';
+                } else {
+                    textareaEl.classList.remove('font-mono');
+                    textareaEl.classList.add('font-sans');
+                    btnFontToggle.textContent = 'Sans';
+                }
+                localStorage.setItem(STORAGE_FONT_PREF, isMono ? 'mono' : 'sans');
+            }
+
+            /**
+             * Event Listeners Setup
+             */
+            function bindEvents() {
+                // Live Typing -> Debounced Encryption + Instant HMAC Visualization
+                textareaEl.addEventListener('input', () => {
+                    const currentText = textareaEl.value;
+                    updateCounts(currentText);
+                    updateHmacVisualization(currentText);
+                    setStatus('Encrypting…', false);
+
+                    if (saveTimeout) clearTimeout(saveTimeout);
+                    saveTimeout = setTimeout(() => {
+                        saveTimeout = null;
+                        encryptAndSavePage(currentPage, textareaEl.value);
+                    }, 300);
+                });
+
+                // Text Selection Listeners for "File Away" button
+                textareaEl.addEventListener('select', checkEditorSelection);
+                textareaEl.addEventListener('mouseup', checkEditorSelection);
+                textareaEl.addEventListener('keyup', checkEditorSelection);
+
+                btnFileAwayTrigger.addEventListener('click', openFileAwayModal);
+                btnCloseFileModal.addEventListener('click', closeFileAwayModal);
+                btnCancelFileAway.addEventListener('click', closeFileAwayModal);
+                btnConfirmFileAway.addEventListener('click', () => commitFileAway());
+
+                fileAwayTitleInput.addEventListener('input', (e) => {
+                    updateFileAwayMatches(e.target.value);
+                });
+
+                fileAwayTitleInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commitFileAway();
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        closeFileAwayModal();
+                    }
+                });
+
+                // Click outside modal card closes it
+                fileAwayModal.addEventListener('click', (e) => {
+                    if (e.target === fileAwayModal) closeFileAwayModal();
+                });
+
+                // Filed Archive Drawer / View Navigation
+                btnOpenVault.addEventListener('click', openFiledArchiveView);
+                btnBackTo8s.addEventListener('click', showWorkspace8sView);
+                btnBackToTitlesList.addEventListener('click', renderArchiveTitlesList);
+                archiveSearchInput.addEventListener('input', renderArchiveTitlesList);
+
+                // Page Stepper Controls
+                btnPrevPage.addEventListener('click', () => switchPage(currentPage - 1));
+                btnNextPage.addEventListener('click', () => switchPage(currentPage + 1));
+
+                // Export / Load / Fullscreen / Font Toggle
+                btnExport.addEventListener('click', exportBackupJson);
+                btnLoad.addEventListener('click', () => fileInput.click());
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        importBackupJson(e.target.files[0]);
+                    }
+                });
+
+                btnFullscreen.addEventListener('click', toggleFullscreen);
+                document.addEventListener('fullscreenchange', syncFullscreenIcons);
+
+                btnFontToggle.addEventListener('click', () => applyFontPreference(!isMono));
+
+                // OS-Aware Keyboard Shortcuts (Cmd on Mac, Alt on Windows/Linux)
+                document.addEventListener('keydown', (e) => {
+                    const modPressed = isMacPlatform ? e.metaKey : e.altKey;
+                    if (!modPressed) return;
+
+                    // Mod + 1..8 jumps directly to page
+                    if (e.key >= '1' && e.key <= '8') {
+                        e.preventDefault();
+                        const target = parseInt(e.key, 10);
+                        showWorkspace8sView();
+                        switchPage(target);
+                        return;
+                    }
+
+                    // Mod + ArrowLeft / ArrowRight steps between the 8 pages
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        showWorkspace8sView();
+                        if (currentPage > 1) switchPage(currentPage - 1);
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        showWorkspace8sView();
+                        if (currentPage < TOTAL_PAGES) switchPage(currentPage + 1);
+                    }
+                });
+
+                // Redraw HMAC dot matrix on resize or dark/light theme change
+                window.addEventListener('resize', () => {
+                    requestAnimationFrame(drawHmacBrailleMatrix);
+                });
+
+                if (window.matchMedia) {
+                    const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+                    if (colorSchemeQuery.addEventListener) {
+                        colorSchemeQuery.addEventListener('change', drawHmacBrailleMatrix);
+                    }
+                }
+            }
+
+            /**
+             * Application Bootstrap on Window Load
+             */
+            window.onload = async function () {
+                applyPlatformShortcutLabels();
+                const savedFont = localStorage.getItem(STORAGE_FONT_PREF);
+                applyFontPreference(savedFont === 'mono');
+
+                const savedPage = parseInt(localStorage.getItem(STORAGE_ACTIVE_PAGE) || '1', 10);
+                currentPage = (savedPage >= 1 && savedPage <= TOTAL_PAGES) ? savedPage : 1;
+
+                bindEvents();
+                await initCryptoKey();
+                await loadEncryptedFiledVault();
+                await switchPage(currentPage);
+            };
+        })();
+    </script>
+</body>
+</html>
