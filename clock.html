@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChronoHMAC • 6-Column Temporal HMAC-SHA-256 Matrix</title>
+    <title>ChronoHMAC • 7-Column Temporal & Anchor Harmonic Wave Matrix</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -44,7 +44,7 @@
                     <span class="text-sm font-semibold tracking-tight leading-none truncate">ChronoHMAC</span>
                     <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
                         <span id="pulse-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block transition-transform duration-150"></span>
-                        <span>HMAC-SHA-256 • 7×256-Bit</span>
+                        <span>HMAC-SHA-256 • 7×3 Harmonic Waves</span>
                     </span>
                 </div>
             </div>
@@ -107,10 +107,10 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
             <div class="flex items-center gap-2.5">
                 <h1 class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
-                    Temporal &amp; Anchor Signature Streams
+                    Temporal &amp; Anchor Harmonic Waveforms
                 </h1>
                 <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-                    7 × (4×64) Braille Matrix
+                    7 × 3 Braided Waves
                 </span>
             </div>
 
@@ -120,17 +120,21 @@
                     0000-00-00 00:00:00
                 </span>
                 <div class="hidden sm:flex items-center gap-3">
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
-                        <span>Live Bit 1</span>
+                    <span class="inline-flex items-center gap-1.5" title="Wave 1 (Bits 0–87), Wave 2 (Bits 88–175), Wave 3 (Bits 176–255)">
+                        <svg class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" d="M4 1c4 3-4 6 0 9s4 3 0 5M12 1c-4 3 4 6 0 9s-4 3 0 5" />
+                        </svg>
+                        <span>Live Harmonics</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400"></span>
-                        <span>Anchor Bit 1</span>
+                        <svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" d="M8 1c2.5 2.5-2.5 5 0 7.5S5.5 12.5 8 15" />
+                        </svg>
+                        <span>Anchor Harmonics</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400/50 dark:bg-slate-600"></span>
-                        <span>Bit 0</span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400/70 dark:bg-indigo-300/80 inline-block"></span>
+                        <span>Crossing Node</span>
                     </span>
                 </div>
             </div>
@@ -153,7 +157,7 @@
                     <span id="footer-anchor-summary">Hover or tap any vertical column to inspect its 256-bit hex digest &amp; canonical input</span>
                 </div>
                 <div class="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                    32 bytes / column • 8-row byte-group dividers
+                    3 braided waves / column • Prime harmonic interference + nodal crossings
                 </div>
             </div>
         </div>
@@ -259,7 +263,7 @@
     <!-- Footer -->
     <footer class="mt-auto py-5 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-xs text-slate-500 dark:text-slate-400">
         <div class="max-w-6xl mx-auto px-4">
-            <p>Web Crypto API • Deterministic 256-bit HMAC-SHA-256 Temporal &amp; Anchor Dot-Matrix Visualization</p>
+            <p>Web Crypto API • Deterministic 256-bit HMAC-SHA-256 Temporal &amp; Anchor Harmonic Sound-Wave Visualization</p>
         </div>
     </footer>
 
@@ -345,6 +349,73 @@
             ];
 
             /**
+             * Partitioning of the 32-Byte (256-Bit) HMAC Digest into 3 Criss-Crossing Vertical Sound Waves.
+             * Anchored near the column spine (42%, 50%, 58%) with wide lateral excursions (±36% column width)
+             * and opposing spatial/temporal drift directions so the 3 waves continuously weave and intersect.
+             */
+            const WAVE_CHANNELS = [
+                {
+                    index: 0,
+                    xRatio: 0.42,
+                    byteStart: 0,
+                    byteEnd: 11,
+                    driftDir: 1.0,
+                    driftSpeed: 1.15,
+                    spatialBase: 2.2,
+                    strokeAlphaLight: 0.84,
+                    strokeAlphaDark: 0.86,
+                    fillAlphaLight: 0.08,
+                    fillAlphaDark: 0.11,
+                    lineWidth: 1.55
+                },
+                {
+                    index: 1,
+                    xRatio: 0.50,
+                    byteStart: 11,
+                    byteEnd: 22,
+                    driftDir: -1.18,
+                    driftSpeed: 1.45,
+                    spatialBase: 3.1,
+                    strokeAlphaLight: 0.96,
+                    strokeAlphaDark: 0.98,
+                    fillAlphaLight: 0.12,
+                    fillAlphaDark: 0.16,
+                    lineWidth: 1.9
+                },
+                {
+                    index: 2,
+                    xRatio: 0.58,
+                    byteStart: 22,
+                    byteEnd: 32,
+                    driftDir: 1.35,
+                    driftSpeed: 1.75,
+                    spatialBase: 4.3,
+                    strokeAlphaLight: 0.82,
+                    strokeAlphaDark: 0.85,
+                    fillAlphaLight: 0.08,
+                    fillAlphaDark: 0.11,
+                    lineWidth: 1.5
+                }
+            ];
+
+            /**
+             * Column-specific harmonic tempo & structural multipliers so each of the 7 columns
+             * exhibits a unique silhouette and rhythmic cadence while remaining 100% HMAC-driven.
+             */
+            const COLUMN_HARMONIC_PROFILES = {
+                year:   { colIndex: 0, tempoScale: 0.42, macroCycles: 1.25, harmonicBias: [1.3, 1.0, 0.7, 0.5, 0.35],   polarity:  1 },
+                month:  { colIndex: 1, tempoScale: 0.58, macroCycles: 1.75, harmonicBias: [0.9, 1.3, 1.0, 0.6, 0.4],    polarity: -1 },
+                day:    { colIndex: 2, tempoScale: 0.78, macroCycles: 2.15, harmonicBias: [0.7, 1.1, 1.35, 0.85, 0.5],  polarity:  1 },
+                hour:   { colIndex: 3, tempoScale: 1.02, macroCycles: 1.60, harmonicBias: [1.1, 0.8, 1.2, 1.25, 0.65],  polarity: -1 },
+                minute: { colIndex: 4, tempoScale: 1.32, macroCycles: 2.55, harmonicBias: [0.65, 1.2, 0.9, 1.3, 1.0],   polarity:  1 },
+                second: { colIndex: 5, tempoScale: 1.72, macroCycles: 2.95, harmonicBias: [0.55, 0.95, 1.25, 1.15, 1.35], polarity: -1 },
+                anchor: { colIndex: 6, tempoScale: 0.50, macroCycles: 1.50, harmonicBias: [1.25, 1.15, 0.85, 0.75, 0.6], polarity:  1 }
+            };
+
+            const MORPH_DURATION_MS = 320;
+            const PRIME_HARMONICS = [2, 3, 5, 7, 11];
+
+            /**
              * Application State
              */
             let hmacCryptoKey = null;
@@ -353,8 +424,9 @@
             let anchorDateState = null; // { day: number, month: number, year: number, label: string } | null
             let lastRenderedSecondKey = '';
             let tickIntervalId = null;
+            let globalWaveRafId = null;
 
-            // Per-column runtime state: { lastInput, bytes, hex, dom: {...} }
+            // Per-column runtime state: { id, isAnchor, lastInput, prevBytes, bytes, morphStartTime, hex, dom: {...} }
             const columnStates = {};
 
             /**
@@ -406,6 +478,10 @@
                 return Array.from(bytes)
                     .map(b => b.toString(16).padStart(2, '0'))
                     .join('');
+            }
+
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
             }
 
             function isValidCalendarDate(year, month, day) {
@@ -671,11 +747,11 @@
                             </span>
                         </div>
 
-                        <!-- Vertical Braille Dot-Matrix Canvas Container -->
+                        <!-- Vertical 3-Wave Harmonic Sound Canvas Container -->
                         <div id="canvas-wrap-${col.id}"
                              tabindex="0"
                              role="img"
-                             aria-label="${col.label} HMAC-SHA-256 256-bit vertical dot matrix"
+                             aria-label="${col.label} HMAC-SHA-256 3 vertical braided harmonic sound waves"
                              class="flex-1 min-h-[420px] sm:min-h-[480px] relative ${isAnchor ? 'cursor-pointer' : 'cursor-crosshair'} focus:outline-none">
                             <canvas id="canvas-${col.id}" class="absolute inset-0 w-full h-full block"></canvas>
 
@@ -691,7 +767,7 @@
                             <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute ${tooltipPositionClass} top-3 z-30 w-60 sm:w-64 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
                                 <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider ${isAnchor ? 'text-amber-400' : 'text-indigo-400'} mb-1.5">
                                     <span id="tooltip-title-${col.id}">${col.label} • HMAC-SHA-256</span>
-                                    <span>256-Bit</span>
+                                    <span>3 Waves • 256b</span>
                                 </div>
                                 <div class="mb-2 pb-1.5 border-b border-slate-700/80">
                                     <div class="text-[9px] font-sans uppercase tracking-wider text-slate-400">Input (${col.formatSpec})</div>
@@ -713,9 +789,12 @@
                     }
 
                     columnStates[col.id] = {
+                        id: col.id,
                         isAnchor,
                         lastInput: null,
+                        prevBytes: new Uint8Array(32),
                         bytes: new Uint8Array(32),
+                        morphStartTime: 0,
                         hex: '',
                         dom: {
                             title: document.getElementById(`col-title-${col.id}`),
@@ -732,9 +811,139 @@
             }
 
             /**
-             * Render a 4-column x 64-row (256-bit) Braille-Like Dot Matrix on a Column's Canvas
+             * Deterministic bit-rotated byte accessor per column so even adjacent columns
+             * extract distinct harmonic structures from their 256-bit HMAC digests.
              */
-            function drawColumnHmacMatrix(colId) {
+            function getRotatedHmacByte(bytes, byteIndex, colIndex) {
+                const idx = ((byteIndex + colIndex * 5) % 32 + 32) % 32;
+                const raw = bytes[idx] || 0;
+                const rot = (colIndex * 3 + (byteIndex % 5)) & 7;
+                return ((raw << rot) | (raw >>> (8 - rot))) & 0xff;
+            }
+
+            /**
+             * Compute the shared Macro Standing Envelope (bytes 0..7) that sways the entire 3-wave braid
+             * left and right uniquely per column.
+             */
+            function evaluateMacroBraidEnvelope(t, bytes, profile, timeSec) {
+                const colIdx = profile.colIndex;
+                const b0 = getRotatedHmacByte(bytes, 0, colIdx) / 255;
+                const b1 = getRotatedHmacByte(bytes, 1, colIdx) / 255;
+                const b2 = getRotatedHmacByte(bytes, 2, colIdx) / 255;
+                const b3 = getRotatedHmacByte(bytes, 3, colIdx) / 255;
+                const b4 = getRotatedHmacByte(bytes, 4, colIdx) / 255;
+                const b5 = getRotatedHmacByte(bytes, 5, colIdx) / 255;
+                const b6 = getRotatedHmacByte(bytes, 6, colIdx) / 255;
+                const b7 = getRotatedHmacByte(bytes, 7, colIdx) / 255;
+
+                const phase1 = b0 * Math.PI * 2 + timeSec * profile.tempoScale * 0.65 * profile.polarity;
+                const phase2 = b2 * Math.PI * 2 - timeSec * profile.tempoScale * 0.45 * profile.polarity;
+                const phase3 = b4 * Math.PI * 2 + timeSec * profile.tempoScale * 0.90;
+
+                const amp1 = 0.28 + 0.42 * b1;
+                const amp2 = 0.18 + 0.32 * b3;
+                const amp3 = 0.10 + 0.22 * ((b5 + b6 + b7) / 3);
+
+                const sway =
+                    amp1 * Math.sin(profile.macroCycles * Math.PI * t + phase1) +
+                    amp2 * Math.cos((profile.macroCycles * 1.85 + 0.5) * Math.PI * t + phase2) +
+                    amp3 * Math.sin((2.6 + b6 * 1.4) * Math.PI * t + phase3);
+
+                return Math.tanh(sway * 1.15);
+            }
+
+            /**
+             * Synthesize deterministic criss-crossing harmonic displacement in [-1, 1] at normalized vertical
+             * position t in [0, 1] for one of the 3 vertical sound waves, combining:
+             *   1. Macro Standing Envelope (bytes 0..7)
+             *   2. Interfering Prime Harmonic Partials k = 2, 3, 5, 7, 11 (bytes 8..23 + wave slice)
+             *   3. High-Frequency Micro-Ripples & Byte Contour (bytes 24..31 + wave slice)
+             */
+            function evaluateWaveHarmonicSample(t, bytes, channel, profile, timeSec) {
+                const colIdx = profile.colIndex;
+                const sliceLen = channel.byteEnd - channel.byteStart;
+                if (sliceLen <= 0) return 0;
+
+                // Smooth boundary taper so waves emerge cleanly from top/bottom anchors
+                const edgeTaper = Math.pow(Math.sin(Math.PI * t), 0.72);
+
+                // 1. Macro Standing Envelope (bytes 0..7)
+                const macroSway = evaluateMacroBraidEnvelope(t, bytes, profile, timeSec);
+
+                // 2. Interfering Harmonic Partials (bytes 8..23 blended with wave's dedicated HMAC slice)
+                let harmonicSum = 0;
+                let weightSum = 0;
+
+                for (let h = 0; h < PRIME_HARMONICS.length; h++) {
+                    const primeK = PRIME_HARMONICS[h];
+                    const midByteIdx = 8 + ((h * 3 + channel.index * 5) % 16);
+                    const sliceByteIdx = channel.byteStart + ((h * 2 + 1) % sliceLen);
+
+                    const bAmp = getRotatedHmacByte(bytes, midByteIdx, colIdx);
+                    const bPhase = getRotatedHmacByte(bytes, sliceByteIdx, colIdx);
+
+                    const normAmp = (0.28 + 0.72 * (bAmp / 255)) * profile.harmonicBias[h];
+                    const basePhase = (bPhase / 255) * Math.PI * 2;
+
+                    // Continuous phase drift in opposing directions per wave channel so waves weave & cross
+                    const temporalDrift =
+                        timeSec *
+                        profile.tempoScale *
+                        channel.driftSpeed *
+                        channel.driftDir *
+                        (0.75 + h * 0.24);
+
+                    const spatialFreq = (primeK * 0.85 + channel.spatialBase * 0.45) * Math.PI;
+                    const weight = 1 / (1 + h * 0.30);
+
+                    harmonicSum += weight * normAmp * Math.sin(spatialFreq * t + basePhase + temporalDrift);
+                    weightSum += weight;
+                }
+
+                const partials = weightSum > 0 ? (harmonicSum / weightSum) : 0;
+
+                // 3. Micro-Ripples & Byte-Contour Modulation (bytes 24..31 + wave slice)
+                const hiByteA = getRotatedHmacByte(bytes, 24 + ((channel.index * 3) % 8), colIdx);
+                const hiByteB = getRotatedHmacByte(bytes, 24 + ((channel.index * 3 + 4) % 8), colIdx);
+                const rippleFreq = (13 + (hiByteA % 9) + channel.index * 2) * Math.PI;
+                const ripplePhase = (hiByteB / 255) * Math.PI * 2 - timeSec * profile.tempoScale * 2.3 * channel.driftDir;
+                const microRipple = ((hiByteA / 255) * 0.16) * Math.sin(rippleFreq * t + ripplePhase);
+
+                // Piecewise smoothstep byte contour across the wave's dedicated HMAC slice
+                const scaledPos = t * (sliceLen - 1);
+                const idx0 = Math.min(sliceLen - 1, Math.floor(scaledPos));
+                const idx1 = Math.min(sliceLen - 1, idx0 + 1);
+                const frac = scaledPos - idx0;
+                const smoothFrac = frac * frac * (3 - 2 * frac);
+
+                const v0 = (getRotatedHmacByte(bytes, channel.byteStart + idx0, colIdx) / 127.5) - 1.0;
+                const v1 = (getRotatedHmacByte(bytes, channel.byteStart + idx1, colIdx) / 127.5) - 1.0;
+                const byteContour = (v0 + (v1 - v0) * smoothFrac) * 0.26;
+
+                // Combine macro braid sway + interfering harmonics + micro-ripples + byte contour
+                const combined =
+                    0.34 * macroSway +
+                    0.56 * partials +
+                    0.22 * byteContour +
+                    microRipple;
+
+                return Math.tanh(combined * 1.65) * edgeTaper;
+            }
+
+            /**
+             * Record the morph start timestamp whenever a column's HMAC-SHA-256 signature updates.
+             * The continuous animation loop smoothly interpolates from prevBytes -> bytes over MORPH_DURATION_MS.
+             */
+            function animateColumnWaveMorph(colId) {
+                const state = columnStates[colId];
+                if (!state) return;
+                state.morphStartTime = performance.now();
+            }
+
+            /**
+             * Render 3 Criss-Crossing Vertical Sound Waves + Glowing Nodal Intersections per Column
+             */
+            function drawColumnHmacMatrix(colId, nowMs = performance.now()) {
                 const state = columnStates[colId];
                 if (!state || !state.dom.canvas) return;
 
@@ -758,57 +967,187 @@
                 const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                 const isAnchor = state.isAnchor;
                 const hasAnchorData = !isAnchor || Boolean(anchorDateState);
+                const profile = COLUMN_HARMONIC_PROFILES[colId] || COLUMN_HARMONIC_PROFILES.second;
 
-                const cols = 4;
-                const rows = 64;
-                const padX = Math.max(8, Math.min(24, Math.round(width * 0.22)));
                 const padY = 14;
-                const usableW = Math.max(16, width - padX * 2);
                 const usableH = Math.max(180, height - padY * 2);
-                const colStep = usableW / (cols - 1);
-                const rowStep = usableH / (rows - 1);
 
-                const activeRadius = Math.min(3.0, Math.max(1.5, Math.min(colStep * 0.28, rowStep * 0.35)));
-                const inactiveRadius = Math.max(0.85, activeRadius * 0.45);
-                const bytes = state.bytes;
+                // Wide lateral excursion (±36% of column width) so the 3 waves visibly cross & braid across the column
+                const maxWaveAmplitude = Math.max(12, width * 0.36);
 
-                const dividerColor = isAnchor
+                // Theme-aware color tokens (Indigo/Violet accents for Live Temporal, Amber/Orange for Anchor)
+                const wavePalette = isAnchor
+                    ? [
+                        isDark ? '251, 191, 36' : '217, 119, 6',   // amber-400 / amber-600
+                        isDark ? '245, 158, 11' : '180, 83, 9',    // amber-500 / amber-700
+                        isDark ? '253, 224, 71' : '234, 88, 12'    // yellow-300 / orange-600
+                    ]
+                    : [
+                        isDark ? '129, 140, 248' : '79, 70, 229',  // indigo-400 / indigo-600
+                        isDark ? '99, 102, 241'  : '67, 56, 202',  // indigo-500 / indigo-700
+                        isDark ? '167, 139, 250' : '124, 58, 237'  // violet-400 / violet-600
+                    ];
+
+                const rgbCore = wavePalette[1];
+
+                const spineColor = isAnchor
                     ? (isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(217, 119, 6, 0.14)')
-                    : (isDark ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.13)');
+                    : (isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)');
 
-                const activeDotColor = isAnchor
-                    ? (isDark ? '#fbbf24' : '#d97706')
-                    : (isDark ? '#818cf8' : '#4f46e5');
+                const laneGuideColor = isAnchor
+                    ? (isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(217, 119, 6, 0.07)')
+                    : (isDark ? 'rgba(148, 163, 184, 0.07)' : 'rgba(100, 116, 139, 0.07)');
 
-                for (let row = 0; row < rows; row++) {
-                    const byteIndex = Math.floor(row / 2);
-                    const highNibble = (row % 2) === 0;
-                    const byteVal = bytes[byteIndex] || 0;
-                    const y = padY + row * rowStep;
+                const tickColor = isAnchor
+                    ? (isDark ? 'rgba(245, 158, 11, 0.28)' : 'rgba(217, 119, 6, 0.24)')
+                    : (isDark ? 'rgba(99, 102, 241, 0.26)' : 'rgba(99, 102, 241, 0.22)');
 
-                    // Subtle horizontal divider hairline every 8 rows (4 bytes / 32 bits)
-                    if (row > 0 && row % 8 === 0) {
+                // Draw subtle central 0-phase spine + faint wave rest-axis guides
+                const spineX = width * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(spineX, padY);
+                ctx.lineTo(spineX, padY + usableH);
+                ctx.strokeStyle = spineColor;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                WAVE_CHANNELS.forEach((channel) => {
+                    const axisX = width * channel.xRatio;
+                    if (channel.index !== 1) {
                         ctx.beginPath();
-                        ctx.moveTo(Math.max(4, padX - 6), y - rowStep * 0.5);
-                        ctx.lineTo(Math.min(width - 4, width - padX + 6), y - rowStep * 0.5);
-                        ctx.strokeStyle = dividerColor;
+                        ctx.moveTo(axisX, padY);
+                        ctx.lineTo(axisX, padY + usableH);
+                        ctx.strokeStyle = laneGuideColor;
                         ctx.lineWidth = 0.75;
                         ctx.stroke();
                     }
-
-                    for (let col = 0; col < cols; col++) {
-                        const bitShift = highNibble ? (7 - col) : (3 - col);
-                        const isSet = hasAnchorData && (((byteVal >> bitShift) & 1) === 1);
-                        const x = padX + col * colStep;
-
+                    [0, 0.5, 1].forEach((nodeT) => {
+                        const nodeY = padY + nodeT * usableH;
                         ctx.beginPath();
-                        if (isSet) {
-                            ctx.arc(x, y, activeRadius, 0, Math.PI * 2);
-                            ctx.fillStyle = activeDotColor;
+                        ctx.arc(axisX, nodeY, 1.3, 0, Math.PI * 2);
+                        ctx.fillStyle = tickColor;
+                        ctx.fill();
+                    });
+                });
+
+                // If Anchor Date is not yet configured, leave clean baseline axes
+                if (!hasAnchorData) {
+                    return;
+                }
+
+                // Compute smooth signature morph factor in [0, 1]
+                const elapsedMorph = state.morphStartTime > 0 ? (nowMs - state.morphStartTime) : MORPH_DURATION_MS;
+                const rawMorph = Math.max(0, Math.min(1, elapsedMorph / MORPH_DURATION_MS));
+                const morphProgress = easeOutCubic(rawMorph);
+                const isMorphing = morphProgress < 1;
+
+                const timeSec = nowMs * 0.001;
+                const sampleCount = Math.max(150, Math.min(340, Math.floor(usableH / 2)));
+
+                const currBytes = state.bytes;
+                const prevBytes = state.prevBytes || currBytes;
+
+                // Precompute all 3 wave trajectories so we can render fills, strokes, and glowing crossing nodes
+                const wavePaths = WAVE_CHANNELS.map((channel) => {
+                    const baseCenterX = width * channel.xRatio;
+                    const points = new Array(sampleCount + 1);
+
+                    for (let i = 0; i <= sampleCount; i++) {
+                        const t = i / sampleCount;
+                        const y = padY + t * usableH;
+
+                        const currVal = evaluateWaveHarmonicSample(t, currBytes, channel, profile, timeSec);
+                        let val = currVal;
+
+                        if (isMorphing) {
+                            const prevVal = evaluateWaveHarmonicSample(t, prevBytes, channel, profile, timeSec);
+                            val = prevVal + (currVal - prevVal) * morphProgress;
+                        }
+
+                        // Clamp inside column padding so even peak crossings stay cleanly framed
+                        const rawX = baseCenterX + val * maxWaveAmplitude;
+                        const x = Math.max(5, Math.min(width - 5, rawX));
+                        points[i] = { x, y };
+                    }
+
+                    return { channel, baseCenterX, points };
+                });
+
+                // Render each wave's translucent acoustic ribbon, soft halo, and crisp primary stroke
+                wavePaths.forEach(({ channel, points }) => {
+                    const rgb = wavePalette[channel.index];
+
+                    // 1. Translucent acoustic fill relative to the central column spine
+                    ctx.beginPath();
+                    ctx.moveTo(spineX, padY);
+                    for (let i = 0; i <= sampleCount; i++) {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                    ctx.lineTo(spineX, padY + usableH);
+                    ctx.closePath();
+
+                    const fillAlpha = isDark ? channel.fillAlphaDark : channel.fillAlphaLight;
+                    ctx.fillStyle = `rgba(${rgb}, ${fillAlpha})`;
+                    ctx.fill();
+
+                    // 2. Soft outer glow halo along the wave contour
+                    ctx.beginPath();
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let i = 1; i <= sampleCount; i++) {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                    ctx.strokeStyle = `rgba(${rgb}, ${isDark ? 0.22 : 0.16})`;
+                    ctx.lineWidth = channel.lineWidth + 2.3;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+
+                    // 3. Crisp primary vertical sound wave stroke
+                    ctx.beginPath();
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let i = 1; i <= sampleCount; i++) {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                    const strokeAlpha = isDark ? channel.strokeAlphaDark : channel.strokeAlphaLight;
+                    ctx.strokeStyle = `rgba(${rgb}, ${strokeAlpha})`;
+                    ctx.lineWidth = channel.lineWidth;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+                });
+
+                // 4. Detect & highlight nodal crossings where any two waves intersect each other
+                const pairs = [
+                    [0, 1],
+                    [1, 2],
+                    [0, 2]
+                ];
+
+                for (let p = 0; p < pairs.length; p++) {
+                    const ptsA = wavePaths[pairs[p][0]].points;
+                    const ptsB = wavePaths[pairs[p][1]].points;
+
+                    for (let i = 2; i < sampleCount - 2; i++) {
+                        const d0 = ptsA[i - 1].x - ptsB[i - 1].x;
+                        const d1 = ptsA[i].x - ptsB[i].x;
+
+                        // Sign change indicates a true criss-cross intersection between two waves
+                        if ((d0 <= 0 && d1 > 0) || (d0 >= 0 && d1 < 0)) {
+                            const denom = Math.abs(d0 - d1);
+                            const frac = denom > 1e-5 ? Math.abs(d0) / denom : 0.5;
+                            const crossX = ptsA[i - 1].x + (ptsA[i].x - ptsA[i - 1].x) * frac;
+                            const crossY = ptsA[i - 1].y + (ptsA[i].y - ptsA[i - 1].y) * frac;
+
+                            // Outer nodal halo
+                            ctx.beginPath();
+                            ctx.arc(crossX, crossY, 3.6, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(${rgbCore}, ${isDark ? 0.28 : 0.22})`;
                             ctx.fill();
-                        } else {
-                            ctx.arc(x, y, inactiveRadius, 0, Math.PI * 2);
-                            ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.22)';
+
+                            // Bright inner intersection spark
+                            ctx.beginPath();
+                            ctx.arc(crossX, crossY, 1.55, 0, Math.PI * 2);
+                            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.85)' : `rgba(${rgbCore}, 0.95)`;
                             ctx.fill();
                         }
                     }
@@ -816,10 +1155,27 @@
             }
 
             /**
-             * Redraw all 7 vertical canvases (on resize or theme change)
+             * Continuous 60fps Harmonic Wave Render Loop across all 7 columns
+             */
+            function startWaveAnimationLoop() {
+                if (globalWaveRafId !== null) return;
+
+                function frame(nowMs) {
+                    for (let i = 0; i < TEMPORAL_COLUMNS.length; i++) {
+                        drawColumnHmacMatrix(TEMPORAL_COLUMNS[i].id, nowMs);
+                    }
+                    globalWaveRafId = requestAnimationFrame(frame);
+                }
+
+                globalWaveRafId = requestAnimationFrame(frame);
+            }
+
+            /**
+             * Redraw all 7 vertical canvases immediately (on resize or theme change)
              */
             function redrawAllMatrices() {
-                TEMPORAL_COLUMNS.forEach(col => drawColumnHmacMatrix(col.id));
+                const nowMs = performance.now();
+                TEMPORAL_COLUMNS.forEach(col => drawColumnHmacMatrix(col.id, nowMs));
             }
 
             /**
@@ -833,6 +1189,7 @@
 
                 if (!anchorDateState) {
                     state.lastInput = null;
+                    state.prevBytes = new Uint8Array(32);
                     state.bytes = new Uint8Array(32);
                     state.hex = '';
 
@@ -854,7 +1211,7 @@
                     if (state.dom.tooltipHex) state.dom.tooltipHex.textContent = '--------';
                     if (overlayEl) overlayEl.classList.remove('hidden');
 
-                    drawColumnHmacMatrix('anchor');
+                    drawColumnHmacMatrix('anchor', performance.now());
                     return;
                 }
 
@@ -865,7 +1222,10 @@
                 const labelText = anchorDateState.label || 'Birthday';
 
                 if (hmacCryptoKey && (forceRecompute || state.lastInput !== canonicalInput)) {
+                    const hadPreviousInput = state.lastInput !== null;
+                    state.prevBytes = hadPreviousInput ? new Uint8Array(state.bytes) : new Uint8Array(32);
                     state.lastInput = canonicalInput;
+
                     const encoder = new TextEncoder();
                     const signatureBuffer = await window.crypto.subtle.sign(
                         'HMAC',
@@ -874,6 +1234,9 @@
                     );
                     state.bytes = new Uint8Array(signatureBuffer);
                     state.hex = bytesToHex(state.bytes);
+                    animateColumnWaveMorph('anchor');
+                } else {
+                    drawColumnHmacMatrix('anchor', performance.now());
                 }
 
                 const shortSig = state.hex ? `${state.hex.slice(0, 8)}…` : '--------';
@@ -913,8 +1276,6 @@
                 if (state.dom.tooltipHex) {
                     state.dom.tooltipHex.textContent = state.hex;
                 }
-
-                drawColumnHmacMatrix('anchor');
             }
 
             /**
@@ -981,7 +1342,10 @@
                         return;
                     }
 
+                    const hadPreviousInput = state.lastInput !== null;
+                    state.prevBytes = hadPreviousInput ? new Uint8Array(state.bytes) : new Uint8Array(32);
                     state.lastInput = canonicalInput;
+
                     const signatureBuffer = await window.crypto.subtle.sign(
                         'HMAC',
                         hmacCryptoKey,
@@ -1008,7 +1372,7 @@
                         state.dom.tooltipHex.textContent = state.hex;
                     }
 
-                    drawColumnHmacMatrix(col.id);
+                    animateColumnWaveMorph(col.id);
                 }));
             }
 
@@ -1166,6 +1530,9 @@
                 await initHmacKey();
                 await updateAnchorColumnAndHeader(true);
                 await updateTemporalMatrices(true);
+
+                // Start continuous silky 60fps harmonic wave motion & criss-cross braiding loop
+                startWaveAnimationLoop();
 
                 // Sub-second polling (100ms) ensures crisp, zero-drift second transitions
                 tickIntervalId = setInterval(() => {
