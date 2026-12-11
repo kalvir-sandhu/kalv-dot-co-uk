@@ -1,1546 +1,521 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChronoHMAC • 7-Column Temporal & Anchor Harmonic Wave Matrix</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'media',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChronoHMAC • Rain Time Columns & Mountain Anchor</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { darkMode: 'media', theme: { extend: { fontFamily: {
+  sans: ['Inter','system-ui','-apple-system','sans-serif'], mono: ['JetBrains Mono','monospace'] } } } }
+</script>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white">
 
-    <!-- Toast Notification Container (Replaces alert/confirm) -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-    <!-- Top Navigation & Status Header -->
-    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-
-            <!-- Left: Brand & Cryptographic Engine Badge -->
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white shadow-sm shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-                <div class="flex flex-col min-w-0">
-                    <span class="text-sm font-semibold tracking-tight leading-none truncate">ChronoHMAC</span>
-                    <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
-                        <span id="pulse-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block transition-transform duration-150"></span>
-                        <span>HMAC-SHA-256 • 7×3 Harmonic Waves</span>
-                    </span>
-                </div>
-            </div>
-
-            <!-- Right: Anchor Date Pill + Trigger, Key Fingerprint, Timezone Mode, Import & Export Key -->
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <!-- Anchor Date Picker Button & Active Anchor Badge -->
-                <button id="btn-anchor-date" type="button" title="Set Anchor Date (e.g., Birthday at 00:00:00)"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg text-amber-800 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/70 hover:bg-amber-100/80 dark:hover:bg-amber-900/60 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
-                    <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span id="header-anchor-label" class="sm:inline">Anchor Date</span>
-                    <span id="header-anchor-value" class="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">Not Set</span>
-                </button>
-
-                <!-- Local / UTC Timezone Toggle -->
-                <button id="btn-tz-toggle" type="button" title="Switch between Local Time and UTC"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
-                    <span id="tz-label" class="font-mono">LOCAL</span>
-                </button>
-
-                <!-- Key Fingerprint + Anchor Signature Pill -->
-                <button id="btn-copy-key" type="button" title="Copy HMAC Key Fingerprint"
-                    class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono rounded-lg text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors cursor-pointer">
-                    <span class="text-slate-400 dark:text-slate-500 font-sans">Key:</span>
-                    <span id="key-fingerprint" class="font-semibold text-indigo-600 dark:text-indigo-400">--------</span>
-                    <span id="header-anchor-key-sep" class="hidden text-slate-300 dark:text-slate-600">|</span>
-                    <span id="header-anchor-key-sig" class="hidden text-[11px] text-amber-600 dark:text-amber-400" title="Anchor Date 00:00:00 HMAC-SHA-256 Digest">--------</span>
-                </button>
-
-                <!-- Import Private Key & Anchor JSON Button -->
-                <button id="btn-import-key" type="button" title="Import Private HMAC Key & Anchor Date (JWK JSON)"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
-                    <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                    </svg>
-                    <span class="hidden sm:inline">Import Key</span>
-                </button>
-
-                <!-- Export Private Key & Anchor JSON Button -->
-                <button id="btn-export-key" type="button" title="Export Private HMAC Key & Anchor Date (JWK JSON)"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    <span class="hidden sm:inline">Export Key</span>
-                </button>
-
-                <!-- Hidden File Input for Key Import -->
-                <input type="file" id="key-file-input" accept=".json,application/json" class="hidden" />
-            </div>
-        </div>
-    </header>
-
-    <!-- Main 7-Column Temporal & Anchor HMAC Visualization Container -->
-    <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
-
-        <!-- Sub-header Toolbar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
-                    Temporal &amp; Anchor Harmonic Waveforms
-                </h1>
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-                    7 × 3 Braided Waves
-                </span>
-            </div>
-
-            <!-- Mobile Live Clock Fallback & Legend -->
-            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-                <span id="mobile-clock-display" class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    0000-00-00 00:00:00
-                </span>
-                <div class="hidden sm:flex items-center gap-3">
-                    <span class="inline-flex items-center gap-1.5" title="Wave 1 (Bits 0–87), Wave 2 (Bits 88–175), Wave 3 (Bits 176–255)">
-                        <svg class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path stroke-linecap="round" d="M4 1c4 3-4 6 0 9s4 3 0 5M12 1c-4 3 4 6 0 9s-4 3 0 5" />
-                        </svg>
-                        <span>Live Harmonics</span>
-                    </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path stroke-linecap="round" d="M8 1c2.5 2.5-2.5 5 0 7.5S5.5 12.5 8 15" />
-                        </svg>
-                        <span>Anchor Harmonics</span>
-                    </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-indigo-400/70 dark:bg-indigo-300/80 inline-block"></span>
-                        <span>Crossing Node</span>
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Main Card Holding the 7 Vertical HMAC Columns (6 Temporal + 1 Anchor Date) -->
-        <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/90 dark:border-slate-800/90 overflow-visible">
-
-            <!-- 7-Column Grid -->
-            <div id="columns-grid" class="flex-1 grid grid-cols-7 divide-x divide-slate-100 dark:divide-slate-800/80 min-h-[62vh]">
-                <!-- 7 Vertical Panels (Year, Month, Day, Hour, Minute, Second + Anchor Date) injected dynamically -->
-            </div>
-
-            <!-- Card Bottom Metadata Bar -->
-            <div class="px-4 sm:px-6 py-3 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800/80 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <div class="flex items-center gap-2">
-                    <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
-                    <span id="footer-anchor-summary">Hover or tap any vertical column to inspect its 256-bit hex digest &amp; canonical input</span>
-                </div>
-                <div class="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                    3 braided waves / column • Prime harmonic interference + nodal crossings
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Anchor Date Picker Modal -->
-    <div id="anchor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h3 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">Set Anchor Date</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Anchored at <code class="font-mono text-amber-600 dark:text-amber-400">00:00:00</code> on your chosen day, month &amp; year</p>
-                    </div>
-                </div>
-                <button id="btn-close-anchor-modal" type="button" aria-label="Close modal"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <form id="anchor-form" class="p-5 flex flex-col gap-4">
-                <!-- Optional Label (defaults to Birthday) -->
-                <div>
-                    <label for="anchor-label-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                        Anchor Label <span class="text-slate-400 font-normal">(optional)</span>
-                    </label>
-                    <input id="anchor-label-input" type="text" maxlength="24" placeholder="Birthday"
-                        class="w-full px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500" />
-                </div>
-
-                <!-- Day / Month / Year Inputs -->
-                <div class="grid grid-cols-3 gap-2.5">
-                    <div>
-                        <label for="anchor-day-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Day (DD)
-                        </label>
-                        <input id="anchor-day-input" type="number" min="1" max="31" required placeholder="15"
-                            class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500" />
-                    </div>
-                    <div>
-                        <label for="anchor-month-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Month (MM)
-                        </label>
-                        <select id="anchor-month-input" required
-                            class="w-full px-2.5 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500">
-                            <option value="1">01 • Jan</option>
-                            <option value="2">02 • Feb</option>
-                            <option value="3">03 • Mar</option>
-                            <option value="4">04 • Apr</option>
-                            <option value="5">05 • May</option>
-                            <option value="6">06 • Jun</option>
-                            <option value="7">07 • Jul</option>
-                            <option value="8">08 • Aug</option>
-                            <option value="9">09 • Sep</option>
-                            <option value="10">10 • Oct</option>
-                            <option value="11">11 • Nov</option>
-                            <option value="12">12 • Dec</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="anchor-year-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Year (YYYY)
-                        </label>
-                        <input id="anchor-year-input" type="number" min="1" max="9999" required placeholder="1990"
-                            class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500" />
-                    </div>
-                </div>
-
-                <!-- Live Canonical Preview -->
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-xs flex items-center justify-between">
-                    <span class="text-slate-500 dark:text-slate-400">Canonical Input:</span>
-                    <code id="anchor-canonical-preview" class="font-mono font-semibold text-amber-600 dark:text-amber-400">YYYY-MM-DDT00:00:00</code>
-                </div>
-
-                <div class="pt-2 flex items-center justify-between gap-2">
-                    <button id="btn-clear-anchor" type="button"
-                        class="px-3 py-1.5 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
-                        Clear Anchor
-                    </button>
-                    <div class="flex items-center gap-2">
-                        <button id="btn-cancel-anchor" type="button"
-                            class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                            Cancel
-                        </button>
-                        <button type="submit"
-                            class="px-4 py-1.5 text-xs font-semibold rounded-lg text-white bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 shadow-xs transition-colors cursor-pointer">
-                            Save Anchor Date
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
+<header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center text-white shadow-sm shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <span class="text-sm font-semibold tracking-tight leading-none truncate">ChronoHMAC</span>
+        <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+          <span id="pulse-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block transition-transform duration-150"></span>
+          <span>HMAC-SHA-256 • Rain &amp; Range</span>
+        </span>
+      </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="mt-auto py-5 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-xs text-slate-500 dark:text-slate-400">
-        <div class="max-w-6xl mx-auto px-4">
-            <p>
-                © 2026 <a href="https://kalv.co.uk" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors">Kalvir Sandhu</a>. Web Crypto API • Deterministic 256-bit HMAC-SHA-256 Temporal &amp; Anchor Harmonic Sound-Wave Visualization</p>
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btn-anchor-date" type="button" title="Set Anchor Date"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg text-amber-800 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/70 hover:bg-amber-100/80 dark:hover:bg-amber-900/60 transition-all cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span id="header-anchor-label">Anchor Date</span>
+        <span id="header-anchor-value" class="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300"></span>
+      </button>
+      <button id="btn-tz-toggle" type="button" title="Switch between Local Time and UTC"
+        class="inline-flex items-center px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all cursor-pointer">
+        <span id="tz-label" class="font-mono">LOCAL</span>
+      </button>
+      <button id="btn-copy-key" type="button" title="Copy HMAC Key fingerprint"
+        class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono rounded-lg text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 transition-colors cursor-pointer">
+        <span class="text-slate-400 font-sans">Key:</span>
+        <span id="key-fingerprint" class="font-semibold text-indigo-600 dark:text-indigo-400">--------</span>
+        <span id="header-anchor-key-sep" class="hidden text-slate-300 dark:text-slate-600">|</span>
+        <span id="header-anchor-key-sig" class="hidden text-[11px] text-amber-600 dark:text-amber-400"></span>
+      </button>
+      <button id="btn-import-key" type="button" title="Import key &amp; anchor (JSON)"
+        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <span class="hidden sm:inline">Import Key</span>
+      </button>
+      <button id="btn-export-key" type="button" title="Export key &amp; anchor (JSON)"
+        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-all cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span class="hidden sm:inline">Export Key</span>
+      </button>
+      <input type="file" id="key-file-input" accept=".json,application/json" class="hidden">
+    </div>
+  </div>
+</header>
+
+<main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
+    <div class="flex items-center gap-2.5">
+      <h1 class="text-base sm:text-lg font-semibold">Temporal Rain &amp; Anchor Range</h1>
+      <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">4 Rain + 3 Ridgelines</span>
+    </div>
+    <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <span id="mobile-clock-display" class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">0000-00-00 00h</span>
+      <span class="hidden sm:inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>Live Rain</span>
+      <span class="hidden sm:inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8 1l2 4-3 3 2 3-2 4"/></svg>Anchor Range</span>
+    </div>
+  </div>
+
+  <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/90 dark:border-slate-800/90 overflow-visible">
+    <div id="columns-grid" class="flex-1 grid grid-cols-5 divide-x divide-slate-100 dark:divide-slate-800/80 min-h-[62vh]"></div>
+    <div class="px-4 sm:px-6 py-3 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800/80 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span id="footer-anchor-summary">Hover or tap any column to inspect its 256-bit digest &amp; canonical input</span>
+      <span class="font-mono text-[11px] text-slate-400 dark:text-slate-500">32 raindrops / time column • 3 date-seeded ridgelines</span>
+    </div>
+  </div>
+</main>
+
+<div id="anchor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm sm:text-base font-semibold">Set Anchor Date</h3>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Your date grows its own mountain range</p>
+      </div>
+      <button id="btn-close-anchor-modal" type="button" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">✕</button>
+    </div>
+    <form id="anchor-form" class="p-5 flex flex-col gap-4">
+      <div>
+        <label for="anchor-label-input" class="block text-xs font-medium mb-1.5">Anchor Label <span class="text-slate-400 font-normal">(optional)</span></label>
+        <input id="anchor-label-input" type="text" maxlength="24" placeholder="Birthday" class="w-full px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div><label for="anchor-day-input" class="block text-xs font-medium mb-1.5">Day</label>
+          <input id="anchor-day-input" type="number" min="1" max="31" required placeholder="15" class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/40"></div>
+        <div><label for="anchor-month-input" class="block text-xs font-medium mb-1.5">Month</label>
+          <select id="anchor-month-input" class="w-full px-2.5 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/40"></select></div>
+        <div><label for="anchor-year-input" class="block text-xs font-medium mb-1.5">Year</label>
+          <input id="anchor-year-input" type="number" min="1" max="9999" required placeholder="1990" class="w-full px-3 py-2 text-sm font-mono rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/40"></div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-xs flex items-center justify-between">
+        <span class="text-slate-500">Canonical Input:</span>
+        <code id="anchor-canonical-preview" class="font-mono font-semibold text-amber-600 dark:text-amber-400">YYYY-MM-DDT00:00:00</code>
+      </div>
+      <div class="pt-2 flex items-center justify-between gap-2">
+        <button id="btn-clear-anchor" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer">Clear Anchor</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-anchor" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 text-xs font-semibold rounded-lg text-white bg-amber-600 hover:bg-amber-700 cursor-pointer">Save Anchor Date</button>
         </div>
-    </footer>
-
-    <!-- Application Logic & Web Crypto HMAC-SHA-256 Engine -->
-    <script>
-        (function () {
-            'use strict';
-
-            /**
-             * Storage & Configuration Constants
-             */
-            const STORAGE_KEY_HMAC_JWK = 'chronohmac_signing_key_jwk_v1';
-            const STORAGE_KEY_TZ_MODE = 'chronohmac_tz_mode_v1';
-            const STORAGE_KEY_ANCHOR_DATE = 'chronohmac_anchor_date_v1';
-
-            /**
-             * Definition of the 7 Vertical Columns (6 Live Temporal + 1 Fixed Anchor Date at 00:00:00)
-             */
-            const TEMPORAL_COLUMNS = [
-                {
-                    id: 'year',
-                    label: 'Year',
-                    shortLabel: 'YR',
-                    formatSpec: 'YYYY',
-                    isAnchor: false,
-                    extractValue: (t) => t.year,
-                    extractInput: (t) => `${t.year}`
-                },
-                {
-                    id: 'month',
-                    label: 'Month',
-                    shortLabel: 'MO',
-                    formatSpec: 'YYYY-MM',
-                    isAnchor: false,
-                    extractValue: (t) => t.month,
-                    extractInput: (t) => `${t.year}-${t.month}`
-                },
-                {
-                    id: 'day',
-                    label: 'Day',
-                    shortLabel: 'DY',
-                    formatSpec: 'YYYY-MM-DD',
-                    isAnchor: false,
-                    extractValue: (t) => t.day,
-                    extractInput: (t) => `${t.year}-${t.month}-${t.day}`
-                },
-                {
-                    id: 'hour',
-                    label: 'Hour',
-                    shortLabel: 'HR',
-                    formatSpec: 'YYYY-MM-DDTHH',
-                    isAnchor: false,
-                    extractValue: (t) => t.hour,
-                    extractInput: (t) => `${t.year}-${t.month}-${t.day}T${t.hour}`
-                },
-                {
-                    id: 'minute',
-                    label: 'Minute',
-                    shortLabel: 'MN',
-                    formatSpec: 'YYYY-MM-DDTHH:mm',
-                    isAnchor: false,
-                    extractValue: (t) => t.minute,
-                    extractInput: (t) => `${t.year}-${t.month}-${t.day}T${t.hour}:${t.minute}`
-                },
-                {
-                    id: 'second',
-                    label: 'Second',
-                    shortLabel: 'SC',
-                    formatSpec: 'YYYY-MM-DDTHH:mm:ss',
-                    isAnchor: false,
-                    extractValue: (t) => t.second,
-                    extractInput: (t) => `${t.year}-${t.month}-${t.day}T${t.hour}:${t.minute}:${t.second}`
-                },
-                {
-                    id: 'anchor',
-                    label: 'Anchor',
-                    shortLabel: 'ANC',
-                    formatSpec: 'YYYY-MM-DDT00:00:00',
-                    isAnchor: true,
-                    extractValue: () => '--',
-                    extractInput: () => ''
-                }
-            ];
-
-            /**
-             * Partitioning of the 32-Byte (256-Bit) HMAC Digest into 3 Criss-Crossing Vertical Sound Waves.
-             * Anchored near the column spine (42%, 50%, 58%) with wide lateral excursions (±36% column width)
-             * and opposing spatial/temporal drift directions so the 3 waves continuously weave and intersect.
-             */
-            const WAVE_CHANNELS = [
-                {
-                    index: 0,
-                    xRatio: 0.42,
-                    byteStart: 0,
-                    byteEnd: 11,
-                    driftDir: 1.0,
-                    driftSpeed: 1.15,
-                    spatialBase: 2.2,
-                    strokeAlphaLight: 0.84,
-                    strokeAlphaDark: 0.86,
-                    fillAlphaLight: 0.08,
-                    fillAlphaDark: 0.11,
-                    lineWidth: 1.55
-                },
-                {
-                    index: 1,
-                    xRatio: 0.50,
-                    byteStart: 11,
-                    byteEnd: 22,
-                    driftDir: -1.18,
-                    driftSpeed: 1.45,
-                    spatialBase: 3.1,
-                    strokeAlphaLight: 0.96,
-                    strokeAlphaDark: 0.98,
-                    fillAlphaLight: 0.12,
-                    fillAlphaDark: 0.16,
-                    lineWidth: 1.9
-                },
-                {
-                    index: 2,
-                    xRatio: 0.58,
-                    byteStart: 22,
-                    byteEnd: 32,
-                    driftDir: 1.35,
-                    driftSpeed: 1.75,
-                    spatialBase: 4.3,
-                    strokeAlphaLight: 0.82,
-                    strokeAlphaDark: 0.85,
-                    fillAlphaLight: 0.08,
-                    fillAlphaDark: 0.11,
-                    lineWidth: 1.5
-                }
-            ];
-
-            /**
-             * Column-specific harmonic tempo & structural multipliers so each of the 7 columns
-             * exhibits a unique silhouette and rhythmic cadence while remaining 100% HMAC-driven.
-             */
-            const COLUMN_HARMONIC_PROFILES = {
-                year:   { colIndex: 0, tempoScale: 0.42, macroCycles: 1.25, harmonicBias: [1.3, 1.0, 0.7, 0.5, 0.35],   polarity:  1 },
-                month:  { colIndex: 1, tempoScale: 0.58, macroCycles: 1.75, harmonicBias: [0.9, 1.3, 1.0, 0.6, 0.4],    polarity: -1 },
-                day:    { colIndex: 2, tempoScale: 0.78, macroCycles: 2.15, harmonicBias: [0.7, 1.1, 1.35, 0.85, 0.5],  polarity:  1 },
-                hour:   { colIndex: 3, tempoScale: 1.02, macroCycles: 1.60, harmonicBias: [1.1, 0.8, 1.2, 1.25, 0.65],  polarity: -1 },
-                minute: { colIndex: 4, tempoScale: 1.32, macroCycles: 2.55, harmonicBias: [0.65, 1.2, 0.9, 1.3, 1.0],   polarity:  1 },
-                second: { colIndex: 5, tempoScale: 1.72, macroCycles: 2.95, harmonicBias: [0.55, 0.95, 1.25, 1.15, 1.35], polarity: -1 },
-                anchor: { colIndex: 6, tempoScale: 0.50, macroCycles: 1.50, harmonicBias: [1.25, 1.15, 0.85, 0.75, 0.6], polarity:  1 }
-            };
-
-            const MORPH_DURATION_MS = 320;
-            const PRIME_HARMONICS = [2, 3, 5, 7, 11];
-
-            /**
-             * Application State
-             */
-            let hmacCryptoKey = null;
-            let currentKeyJwk = null;
-            let useUtc = false;
-            let anchorDateState = null; // { day: number, month: number, year: number, label: string } | null
-            let lastRenderedSecondKey = '';
-            let tickIntervalId = null;
-            let globalWaveRafId = null;
-
-            // Per-column runtime state: { id, isAnchor, lastInput, prevBytes, bytes, morphStartTime, hex, dom: {...} }
-            const columnStates = {};
-
-            /**
-             * DOM References
-             */
-            const columnsGridEl = document.getElementById('columns-grid');
-            const liveClockDisplayEl = document.getElementById('live-clock-display');
-            const mobileClockDisplayEl = document.getElementById('mobile-clock-display');
-            const pulseDotEl = document.getElementById('pulse-dot');
-            const keyFingerprintEl = document.getElementById('key-fingerprint');
-            const headerAnchorKeySepEl = document.getElementById('header-anchor-key-sep');
-            const headerAnchorKeySigEl = document.getElementById('header-anchor-key-sig');
-            const btnAnchorDate = document.getElementById('btn-anchor-date');
-            const headerAnchorLabelEl = document.getElementById('header-anchor-label');
-            const headerAnchorValueEl = document.getElementById('header-anchor-value');
-            const footerAnchorSummaryEl = document.getElementById('footer-anchor-summary');
-            const btnTzToggle = document.getElementById('btn-tz-toggle');
-            const tzLabelEl = document.getElementById('tz-label');
-            const btnCopyKey = document.getElementById('btn-copy-key');
-            const btnImportKey = document.getElementById('btn-import-key');
-            const btnExportKey = document.getElementById('btn-export-key');
-            const keyFileInput = document.getElementById('key-file-input');
-            const toastContainer = document.getElementById('toast-container');
-
-            // Anchor Modal DOM References
-            const anchorModal = document.getElementById('anchor-modal');
-            const btnCloseAnchorModal = document.getElementById('btn-close-anchor-modal');
-            const btnCancelAnchor = document.getElementById('btn-cancel-anchor');
-            const btnClearAnchor = document.getElementById('btn-clear-anchor');
-            const anchorForm = document.getElementById('anchor-form');
-            const anchorLabelInput = document.getElementById('anchor-label-input');
-            const anchorDayInput = document.getElementById('anchor-day-input');
-            const anchorMonthInput = document.getElementById('anchor-month-input');
-            const anchorYearInput = document.getElementById('anchor-year-input');
-            const anchorCanonicalPreview = document.getElementById('anchor-canonical-preview');
-
-            /**
-             * Utility Helpers
-             */
-            function pad2(num) {
-                return String(num).padStart(2, '0');
-            }
-
-            function pad4(num) {
-                return String(num).padStart(4, '0');
-            }
-
-            function bytesToHex(bytes) {
-                return Array.from(bytes)
-                    .map(b => b.toString(16).padStart(2, '0'))
-                    .join('');
-            }
-
-            function easeOutCubic(t) {
-                return 1 - Math.pow(1 - t, 3);
-            }
-
-            function isValidCalendarDate(year, month, day) {
-                if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
-                if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
-                const testDate = new Date(Date.UTC(2000, month - 1, day));
-                testDate.setUTCFullYear(year);
-                return (
-                    testDate.getUTCFullYear() === year &&
-                    testDate.getUTCMonth() === month - 1 &&
-                    testDate.getUTCDate() === day
-                );
-            }
-
-            function buildAnchorCanonicalString(anchor, utcFlag) {
-                if (!anchor) return '';
-                const base = `${pad4(anchor.year)}-${pad2(anchor.month)}-${pad2(anchor.day)}T00:00:00`;
-                return utcFlag ? `${base}Z` : base;
-            }
-
-            function buildAnchorDisplayDate(anchor) {
-                if (!anchor) return 'Not Set';
-                return `${pad2(anchor.day)}/${pad2(anchor.month)}/${pad4(anchor.year)}`;
-            }
-
-            function showToast(message, type = 'info') {
-                if (!toastContainer) return;
-                const toast = document.createElement('div');
-                const borderClass = type === 'error'
-                    ? 'border-rose-500/40 bg-rose-950/90 text-rose-100'
-                    : type === 'success'
-                        ? 'border-emerald-500/40 bg-slate-900/95 text-emerald-100'
-                        : 'border-slate-700 bg-slate-900/95 text-slate-100';
-
-                toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg backdrop-blur-md text-xs sm:text-sm font-medium transition-all duration-200 ${borderClass}`;
-                toast.textContent = message;
-                toastContainer.appendChild(toast);
-
-                setTimeout(() => {
-                    toast.classList.add('opacity-0', 'translate-y-1');
-                    setTimeout(() => toast.remove(), 220);
-                }, 3000);
-            }
-
-            /**
-             * Load & Persist Anchor Date in localStorage
-             */
-            function loadStoredAnchorDate() {
-                try {
-                    const raw = localStorage.getItem(STORAGE_KEY_ANCHOR_DATE);
-                    if (!raw) return null;
-                    const parsed = JSON.parse(raw);
-                    if (parsed && isValidCalendarDate(Number(parsed.year), Number(parsed.month), Number(parsed.day))) {
-                        return {
-                            day: Number(parsed.day),
-                            month: Number(parsed.month),
-                            year: Number(parsed.year),
-                            label: (parsed.label || 'Birthday').trim() || 'Birthday'
-                        };
-                    }
-                } catch (e) {
-                    console.warn('Invalid stored anchor date ignored.');
-                }
-                return null;
-            }
-
-            function saveStoredAnchorDate(anchor) {
-                anchorDateState = anchor;
-                if (anchor) {
-                    localStorage.setItem(STORAGE_KEY_ANCHOR_DATE, JSON.stringify(anchor));
-                } else {
-                    localStorage.removeItem(STORAGE_KEY_ANCHOR_DATE);
-                }
-            }
-
-            /**
-             * Initialize Persistent 256-Bit HMAC-SHA-256 Key via Web Crypto API
-             */
-            async function initHmacKey() {
-                try {
-                    const stored = localStorage.getItem(STORAGE_KEY_HMAC_JWK);
-                    if (stored) {
-                        currentKeyJwk = JSON.parse(stored);
-                        hmacCryptoKey = await window.crypto.subtle.importKey(
-                            'jwk',
-                            currentKeyJwk,
-                            { name: 'HMAC', hash: { name: 'SHA-256' } },
-                            true,
-                            ['sign']
-                        );
-                    } else {
-                        hmacCryptoKey = await window.crypto.subtle.generateKey(
-                            { name: 'HMAC', hash: { name: 'SHA-256' }, length: 256 },
-                            true,
-                            ['sign']
-                        );
-                        currentKeyJwk = await window.crypto.subtle.exportKey('jwk', hmacCryptoKey);
-                        localStorage.setItem(STORAGE_KEY_HMAC_JWK, JSON.stringify(currentKeyJwk));
-                    }
-
-                    await updateKeyFingerprint(currentKeyJwk);
-                } catch (err) {
-                    console.error('HMAC key initialization failed:', err);
-                    showToast('Failed to initialize Web Crypto HMAC key.', 'error');
-                }
-            }
-
-            /**
-             * Export Private HMAC Key (JWK JSON) + Anchor Date for cross-browser backup
-             */
-            function exportPrivateKeyJson() {
-                if (!currentKeyJwk) {
-                    showToast('No private key available to export.', 'error');
-                    return;
-                }
-
-                const fingerprint = keyFingerprintEl ? keyFingerprintEl.textContent : 'HMAC-256';
-                const anchorColState = columnStates.anchor;
-                const exportPayload = {
-                    application: 'ChronoHMAC',
-                    version: 2,
-                    cipher: 'HMAC-SHA-256',
-                    keyFingerprint: fingerprint,
-                    exportedAt: new Date().toISOString(),
-                    privateKeyJwk: currentKeyJwk,
-                    anchorDate: anchorDateState ? {
-                        label: anchorDateState.label,
-                        day: anchorDateState.day,
-                        month: anchorDateState.month,
-                        year: anchorDateState.year,
-                        canonicalInput: buildAnchorCanonicalString(anchorDateState, useUtc),
-                        signatureHex: anchorColState ? anchorColState.hex : ''
-                    } : null
-                };
-
-                const jsonString = JSON.stringify(exportPayload, null, 2);
-                const blob = new Blob([jsonString], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-
-                const dateStamp = new Date().toISOString().slice(0, 10);
-                const anchor = document.createElement('a');
-                anchor.href = url;
-                anchor.download = `chronohmac-private-key-${dateStamp}.json`;
-                document.body.appendChild(anchor);
-                anchor.click();
-                document.body.removeChild(anchor);
-                URL.revokeObjectURL(url);
-
-                showToast(
-                    anchorDateState
-                        ? `Exported private HMAC key (${fingerprint}) & ${anchorDateState.label} anchor date.`
-                        : `Exported private HMAC key (${fingerprint}) to JSON.`,
-                    'success'
-                );
-            }
-
-            /**
-             * Import & Restore Private HMAC Key (JWK JSON) + Anchor Date from another browser
-             */
-            async function importPrivateKeyJson(file) {
-                if (!file) return;
-                try {
-                    const text = await file.text();
-                    const parsed = JSON.parse(text);
-
-                    // Support both wrapped ChronoHMAC export files and raw JWK objects
-                    const candidateJwk = (parsed && parsed.privateKeyJwk) ? parsed.privateKeyJwk : parsed;
-
-                    if (!candidateJwk || candidateJwk.kty !== 'oct' || !candidateJwk.k) {
-                        throw new Error('Invalid HMAC-SHA-256 JWK key file.');
-                    }
-
-                    const importedCryptoKey = await window.crypto.subtle.importKey(
-                        'jwk',
-                        candidateJwk,
-                        { name: 'HMAC', hash: { name: 'SHA-256' } },
-                        true,
-                        ['sign']
-                    );
-
-                    const normalizedJwk = await window.crypto.subtle.exportKey('jwk', importedCryptoKey);
-                    hmacCryptoKey = importedCryptoKey;
-                    currentKeyJwk = normalizedJwk;
-                    localStorage.setItem(STORAGE_KEY_HMAC_JWK, JSON.stringify(currentKeyJwk));
-
-                    // Restore Anchor Date if included in the backup JSON
-                    if (parsed && parsed.anchorDate && isValidCalendarDate(
-                        Number(parsed.anchorDate.year),
-                        Number(parsed.anchorDate.month),
-                        Number(parsed.anchorDate.day)
-                    )) {
-                        saveStoredAnchorDate({
-                            day: Number(parsed.anchorDate.day),
-                            month: Number(parsed.anchorDate.month),
-                            year: Number(parsed.anchorDate.year),
-                            label: (parsed.anchorDate.label || 'Birthday').trim() || 'Birthday'
-                        });
-                    }
-
-                    await updateKeyFingerprint(currentKeyJwk);
-                    await updateAnchorColumnAndHeader(true);
-                    await updateTemporalMatrices(true);
-
-                    const restoredId = keyFingerprintEl ? keyFingerprintEl.textContent : 'HMAC-256';
-                    showToast(`Restored private HMAC key (${restoredId})${anchorDateState ? ' & anchor date' : ''}.`, 'success');
-                } catch (err) {
-                    console.error('Private key import failed:', err);
-                    showToast(`Failed to import key: ${err.message}`, 'error');
-                } finally {
-                    if (keyFileInput) keyFileInput.value = '';
-                }
-            }
-
-            async function updateKeyFingerprint(jwk) {
-                try {
-                    const encoder = new TextEncoder();
-                    const digest = await window.crypto.subtle.digest('SHA-256', encoder.encode(jwk.k));
-                    const hex = bytesToHex(new Uint8Array(digest)).slice(0, 8).toUpperCase();
-                    if (keyFingerprintEl) keyFingerprintEl.textContent = hex;
-                } catch (e) {
-                    if (keyFingerprintEl) keyFingerprintEl.textContent = 'HMAC-256';
-                }
-            }
-
-            /**
-             * Build the 7 Vertical Column DOM Panels (6 Temporal + 1 Anchor Date)
-             */
-            function buildColumnPanels() {
-                columnsGridEl.innerHTML = '';
-
-                TEMPORAL_COLUMNS.forEach((col, index) => {
-                    // Tooltip alignment: left-aligned for first 4 columns, right-aligned for last 3 so it never clips viewport edges
-                    const tooltipPositionClass = index < 4
-                        ? 'left-2 sm:left-3'
-                        : 'right-2 sm:right-3';
-
-                    const isAnchor = Boolean(col.isAnchor);
-                    const colBgClass = isAnchor
-                        ? 'bg-amber-50/35 dark:bg-amber-950/15 hover:bg-amber-50/70 dark:hover:bg-amber-950/30'
-                        : 'bg-slate-50/40 dark:bg-slate-950/30 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20';
-
-                    const badgeStyleClass = isAnchor
-                        ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/70'
-                        : 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60';
-
-                    const colEl = document.createElement('div');
-                    colEl.className = `flex flex-col items-stretch relative group select-none ${colBgClass} transition-colors`;
-
-                    colEl.innerHTML = `
-                        <!-- Column Header & Current Unit Value Badge -->
-                        <div class="px-1 sm:px-2.5 py-3 border-b border-slate-100 dark:border-slate-800/80 bg-white/75 dark:bg-slate-900/75 flex flex-col items-center text-center gap-1.5">
-                            <span id="col-title-${col.id}" class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${isAnchor ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'} truncate max-w-full">
-                                <span class="hidden sm:inline">${col.label}</span>
-                                <span class="sm:hidden">${col.shortLabel}</span>
-                            </span>
-                            <span id="badge-${col.id}"
-                                  class="font-mono text-[11px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-md border ${badgeStyleClass} transition-all duration-150 truncate max-w-full">
-                                --
-                            </span>
-                            <span id="short-hex-${col.id}"
-                                  class="hidden md:inline-block font-mono text-[10px] text-slate-400 dark:text-slate-500 truncate max-w-full">
-                                --------
-                            </span>
-                        </div>
-
-                        <!-- Vertical 3-Wave Harmonic Sound Canvas Container -->
-                        <div id="canvas-wrap-${col.id}"
-                             tabindex="0"
-                             role="img"
-                             aria-label="${col.label} HMAC-SHA-256 3 vertical braided harmonic sound waves"
-                             class="flex-1 min-h-[420px] sm:min-h-[480px] relative ${isAnchor ? 'cursor-pointer' : 'cursor-crosshair'} focus:outline-none">
-                            <canvas id="canvas-${col.id}" class="absolute inset-0 w-full h-full block"></canvas>
-
-                            <!-- Empty Anchor Prompt Overlay (shown only when Anchor Date is not set) -->
-                            ${isAnchor ? `
-                            <div id="anchor-empty-overlay" class="absolute inset-0 flex items-center justify-center p-2 text-center">
-                                <span class="px-2 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/70 text-[10px] font-medium leading-tight shadow-xs">
-                                    Tap to set<br/>00:00 date
-                                </span>
-                            </div>` : ''}
-
-                            <!-- Hover / Focus Tooltip with Full 64-Char Hex & Raw Input -->
-                            <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute ${tooltipPositionClass} top-3 z-30 w-60 sm:w-64 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
-                                <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider ${isAnchor ? 'text-amber-400' : 'text-indigo-400'} mb-1.5">
-                                    <span id="tooltip-title-${col.id}">${col.label} • HMAC-SHA-256</span>
-                                    <span>3 Waves • 256b</span>
-                                </div>
-                                <div class="mb-2 pb-1.5 border-b border-slate-700/80">
-                                    <div class="text-[9px] font-sans uppercase tracking-wider text-slate-400">Input (${col.formatSpec})</div>
-                                    <div id="tooltip-input-${col.id}" class="text-emerald-300 font-semibold mt-0.5 break-all">--</div>
-                                </div>
-                                <div>
-                                    <div class="text-[9px] font-sans uppercase tracking-wider text-slate-400 mb-0.5">64-Char Hex Digest</div>
-                                    <div id="tooltip-hex-${col.id}" class="break-all text-slate-200">Computing...</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-
-                    columnsGridEl.appendChild(colEl);
-
-                    const canvasWrap = document.getElementById(`canvas-wrap-${col.id}`);
-                    if (isAnchor && canvasWrap) {
-                        canvasWrap.addEventListener('click', openAnchorModal);
-                    }
-
-                    columnStates[col.id] = {
-                        id: col.id,
-                        isAnchor,
-                        lastInput: null,
-                        prevBytes: new Uint8Array(32),
-                        bytes: new Uint8Array(32),
-                        morphStartTime: 0,
-                        hex: '',
-                        dom: {
-                            title: document.getElementById(`col-title-${col.id}`),
-                            badge: document.getElementById(`badge-${col.id}`),
-                            shortHex: document.getElementById(`short-hex-${col.id}`),
-                            canvasWrap,
-                            canvas: document.getElementById(`canvas-${col.id}`),
-                            tooltipTitle: document.getElementById(`tooltip-title-${col.id}`),
-                            tooltipInput: document.getElementById(`tooltip-input-${col.id}`),
-                            tooltipHex: document.getElementById(`tooltip-hex-${col.id}`)
-                        }
-                    };
-                });
-            }
-
-            /**
-             * Deterministic bit-rotated byte accessor per column so even adjacent columns
-             * extract distinct harmonic structures from their 256-bit HMAC digests.
-             */
-            function getRotatedHmacByte(bytes, byteIndex, colIndex) {
-                const idx = ((byteIndex + colIndex * 5) % 32 + 32) % 32;
-                const raw = bytes[idx] || 0;
-                const rot = (colIndex * 3 + (byteIndex % 5)) & 7;
-                return ((raw << rot) | (raw >>> (8 - rot))) & 0xff;
-            }
-
-            /**
-             * Compute the shared Macro Standing Envelope (bytes 0..7) that sways the entire 3-wave braid
-             * left and right uniquely per column.
-             */
-            function evaluateMacroBraidEnvelope(t, bytes, profile, timeSec) {
-                const colIdx = profile.colIndex;
-                const b0 = getRotatedHmacByte(bytes, 0, colIdx) / 255;
-                const b1 = getRotatedHmacByte(bytes, 1, colIdx) / 255;
-                const b2 = getRotatedHmacByte(bytes, 2, colIdx) / 255;
-                const b3 = getRotatedHmacByte(bytes, 3, colIdx) / 255;
-                const b4 = getRotatedHmacByte(bytes, 4, colIdx) / 255;
-                const b5 = getRotatedHmacByte(bytes, 5, colIdx) / 255;
-                const b6 = getRotatedHmacByte(bytes, 6, colIdx) / 255;
-                const b7 = getRotatedHmacByte(bytes, 7, colIdx) / 255;
-
-                const phase1 = b0 * Math.PI * 2 + timeSec * profile.tempoScale * 0.65 * profile.polarity;
-                const phase2 = b2 * Math.PI * 2 - timeSec * profile.tempoScale * 0.45 * profile.polarity;
-                const phase3 = b4 * Math.PI * 2 + timeSec * profile.tempoScale * 0.90;
-
-                const amp1 = 0.28 + 0.42 * b1;
-                const amp2 = 0.18 + 0.32 * b3;
-                const amp3 = 0.10 + 0.22 * ((b5 + b6 + b7) / 3);
-
-                const sway =
-                    amp1 * Math.sin(profile.macroCycles * Math.PI * t + phase1) +
-                    amp2 * Math.cos((profile.macroCycles * 1.85 + 0.5) * Math.PI * t + phase2) +
-                    amp3 * Math.sin((2.6 + b6 * 1.4) * Math.PI * t + phase3);
-
-                return Math.tanh(sway * 1.15);
-            }
-
-            /**
-             * Synthesize deterministic criss-crossing harmonic displacement in [-1, 1] at normalized vertical
-             * position t in [0, 1] for one of the 3 vertical sound waves, combining:
-             *   1. Macro Standing Envelope (bytes 0..7)
-             *   2. Interfering Prime Harmonic Partials k = 2, 3, 5, 7, 11 (bytes 8..23 + wave slice)
-             *   3. High-Frequency Micro-Ripples & Byte Contour (bytes 24..31 + wave slice)
-             */
-            function evaluateWaveHarmonicSample(t, bytes, channel, profile, timeSec) {
-                const colIdx = profile.colIndex;
-                const sliceLen = channel.byteEnd - channel.byteStart;
-                if (sliceLen <= 0) return 0;
-
-                // Smooth boundary taper so waves emerge cleanly from top/bottom anchors
-                const edgeTaper = Math.pow(Math.sin(Math.PI * t), 0.72);
-
-                // 1. Macro Standing Envelope (bytes 0..7)
-                const macroSway = evaluateMacroBraidEnvelope(t, bytes, profile, timeSec);
-
-                // 2. Interfering Harmonic Partials (bytes 8..23 blended with wave's dedicated HMAC slice)
-                let harmonicSum = 0;
-                let weightSum = 0;
-
-                for (let h = 0; h < PRIME_HARMONICS.length; h++) {
-                    const primeK = PRIME_HARMONICS[h];
-                    const midByteIdx = 8 + ((h * 3 + channel.index * 5) % 16);
-                    const sliceByteIdx = channel.byteStart + ((h * 2 + 1) % sliceLen);
-
-                    const bAmp = getRotatedHmacByte(bytes, midByteIdx, colIdx);
-                    const bPhase = getRotatedHmacByte(bytes, sliceByteIdx, colIdx);
-
-                    const normAmp = (0.28 + 0.72 * (bAmp / 255)) * profile.harmonicBias[h];
-                    const basePhase = (bPhase / 255) * Math.PI * 2;
-
-                    // Continuous phase drift in opposing directions per wave channel so waves weave & cross
-                    const temporalDrift =
-                        timeSec *
-                        profile.tempoScale *
-                        channel.driftSpeed *
-                        channel.driftDir *
-                        (0.75 + h * 0.24);
-
-                    const spatialFreq = (primeK * 0.85 + channel.spatialBase * 0.45) * Math.PI;
-                    const weight = 1 / (1 + h * 0.30);
-
-                    harmonicSum += weight * normAmp * Math.sin(spatialFreq * t + basePhase + temporalDrift);
-                    weightSum += weight;
-                }
-
-                const partials = weightSum > 0 ? (harmonicSum / weightSum) : 0;
-
-                // 3. Micro-Ripples & Byte-Contour Modulation (bytes 24..31 + wave slice)
-                const hiByteA = getRotatedHmacByte(bytes, 24 + ((channel.index * 3) % 8), colIdx);
-                const hiByteB = getRotatedHmacByte(bytes, 24 + ((channel.index * 3 + 4) % 8), colIdx);
-                const rippleFreq = (13 + (hiByteA % 9) + channel.index * 2) * Math.PI;
-                const ripplePhase = (hiByteB / 255) * Math.PI * 2 - timeSec * profile.tempoScale * 2.3 * channel.driftDir;
-                const microRipple = ((hiByteA / 255) * 0.16) * Math.sin(rippleFreq * t + ripplePhase);
-
-                // Piecewise smoothstep byte contour across the wave's dedicated HMAC slice
-                const scaledPos = t * (sliceLen - 1);
-                const idx0 = Math.min(sliceLen - 1, Math.floor(scaledPos));
-                const idx1 = Math.min(sliceLen - 1, idx0 + 1);
-                const frac = scaledPos - idx0;
-                const smoothFrac = frac * frac * (3 - 2 * frac);
-
-                const v0 = (getRotatedHmacByte(bytes, channel.byteStart + idx0, colIdx) / 127.5) - 1.0;
-                const v1 = (getRotatedHmacByte(bytes, channel.byteStart + idx1, colIdx) / 127.5) - 1.0;
-                const byteContour = (v0 + (v1 - v0) * smoothFrac) * 0.26;
-
-                // Combine macro braid sway + interfering harmonics + micro-ripples + byte contour
-                const combined =
-                    0.34 * macroSway +
-                    0.56 * partials +
-                    0.22 * byteContour +
-                    microRipple;
-
-                return Math.tanh(combined * 1.65) * edgeTaper;
-            }
-
-            /**
-             * Record the morph start timestamp whenever a column's HMAC-SHA-256 signature updates.
-             * The continuous animation loop smoothly interpolates from prevBytes -> bytes over MORPH_DURATION_MS.
-             */
-            function animateColumnWaveMorph(colId) {
-                const state = columnStates[colId];
-                if (!state) return;
-                state.morphStartTime = performance.now();
-            }
-
-            /**
-             * Render 3 Criss-Crossing Vertical Sound Waves + Glowing Nodal Intersections per Column
-             */
-            function drawColumnHmacMatrix(colId, nowMs = performance.now()) {
-                const state = columnStates[colId];
-                if (!state || !state.dom.canvas) return;
-
-                const canvas = state.dom.canvas;
-                const containerEl = state.dom.canvasWrap || canvas.parentElement;
-                const width = Math.max(40, Math.round((containerEl && containerEl.clientWidth) || 72));
-                const height = Math.max(240, Math.round((containerEl && containerEl.clientHeight) || 440));
-                const dpr = window.devicePixelRatio || 1;
-
-                const targetWidth = Math.round(width * dpr);
-                const targetHeight = Math.round(height * dpr);
-                if (canvas.width !== targetWidth) canvas.width = targetWidth;
-                if (canvas.height !== targetHeight) canvas.height = targetHeight;
-
-                const ctx = canvas.getContext('2d');
-                if (!ctx) return;
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.scale(dpr, dpr);
-                ctx.clearRect(0, 0, width, height);
-
-                const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const isAnchor = state.isAnchor;
-                const hasAnchorData = !isAnchor || Boolean(anchorDateState);
-                const profile = COLUMN_HARMONIC_PROFILES[colId] || COLUMN_HARMONIC_PROFILES.second;
-
-                const padY = 14;
-                const usableH = Math.max(180, height - padY * 2);
-
-                // Wide lateral excursion (±36% of column width) so the 3 waves visibly cross & braid across the column
-                const maxWaveAmplitude = Math.max(12, width * 0.36);
-
-                // Theme-aware color tokens (Indigo/Violet accents for Live Temporal, Amber/Orange for Anchor)
-                const wavePalette = isAnchor
-                    ? [
-                        isDark ? '251, 191, 36' : '217, 119, 6',   // amber-400 / amber-600
-                        isDark ? '245, 158, 11' : '180, 83, 9',    // amber-500 / amber-700
-                        isDark ? '253, 224, 71' : '234, 88, 12'    // yellow-300 / orange-600
-                    ]
-                    : [
-                        isDark ? '129, 140, 248' : '79, 70, 229',  // indigo-400 / indigo-600
-                        isDark ? '99, 102, 241'  : '67, 56, 202',  // indigo-500 / indigo-700
-                        isDark ? '167, 139, 250' : '124, 58, 237'  // violet-400 / violet-600
-                    ];
-
-                const rgbCore = wavePalette[1];
-
-                const spineColor = isAnchor
-                    ? (isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(217, 119, 6, 0.14)')
-                    : (isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)');
-
-                const laneGuideColor = isAnchor
-                    ? (isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(217, 119, 6, 0.07)')
-                    : (isDark ? 'rgba(148, 163, 184, 0.07)' : 'rgba(100, 116, 139, 0.07)');
-
-                const tickColor = isAnchor
-                    ? (isDark ? 'rgba(245, 158, 11, 0.28)' : 'rgba(217, 119, 6, 0.24)')
-                    : (isDark ? 'rgba(99, 102, 241, 0.26)' : 'rgba(99, 102, 241, 0.22)');
-
-                // Draw subtle central 0-phase spine + faint wave rest-axis guides
-                const spineX = width * 0.5;
-                ctx.beginPath();
-                ctx.moveTo(spineX, padY);
-                ctx.lineTo(spineX, padY + usableH);
-                ctx.strokeStyle = spineColor;
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                WAVE_CHANNELS.forEach((channel) => {
-                    const axisX = width * channel.xRatio;
-                    if (channel.index !== 1) {
-                        ctx.beginPath();
-                        ctx.moveTo(axisX, padY);
-                        ctx.lineTo(axisX, padY + usableH);
-                        ctx.strokeStyle = laneGuideColor;
-                        ctx.lineWidth = 0.75;
-                        ctx.stroke();
-                    }
-                    [0, 0.5, 1].forEach((nodeT) => {
-                        const nodeY = padY + nodeT * usableH;
-                        ctx.beginPath();
-                        ctx.arc(axisX, nodeY, 1.3, 0, Math.PI * 2);
-                        ctx.fillStyle = tickColor;
-                        ctx.fill();
-                    });
-                });
-
-                // If Anchor Date is not yet configured, leave clean baseline axes
-                if (!hasAnchorData) {
-                    return;
-                }
-
-                // Compute smooth signature morph factor in [0, 1]
-                const elapsedMorph = state.morphStartTime > 0 ? (nowMs - state.morphStartTime) : MORPH_DURATION_MS;
-                const rawMorph = Math.max(0, Math.min(1, elapsedMorph / MORPH_DURATION_MS));
-                const morphProgress = easeOutCubic(rawMorph);
-                const isMorphing = morphProgress < 1;
-
-                const timeSec = nowMs * 0.001;
-                const sampleCount = Math.max(150, Math.min(340, Math.floor(usableH / 2)));
-
-                const currBytes = state.bytes;
-                const prevBytes = state.prevBytes || currBytes;
-
-                // Precompute all 3 wave trajectories so we can render fills, strokes, and glowing crossing nodes
-                const wavePaths = WAVE_CHANNELS.map((channel) => {
-                    const baseCenterX = width * channel.xRatio;
-                    const points = new Array(sampleCount + 1);
-
-                    for (let i = 0; i <= sampleCount; i++) {
-                        const t = i / sampleCount;
-                        const y = padY + t * usableH;
-
-                        const currVal = evaluateWaveHarmonicSample(t, currBytes, channel, profile, timeSec);
-                        let val = currVal;
-
-                        if (isMorphing) {
-                            const prevVal = evaluateWaveHarmonicSample(t, prevBytes, channel, profile, timeSec);
-                            val = prevVal + (currVal - prevVal) * morphProgress;
-                        }
-
-                        // Clamp inside column padding so even peak crossings stay cleanly framed
-                        const rawX = baseCenterX + val * maxWaveAmplitude;
-                        const x = Math.max(5, Math.min(width - 5, rawX));
-                        points[i] = { x, y };
-                    }
-
-                    return { channel, baseCenterX, points };
-                });
-
-                // Render each wave's translucent acoustic ribbon, soft halo, and crisp primary stroke
-                wavePaths.forEach(({ channel, points }) => {
-                    const rgb = wavePalette[channel.index];
-
-                    // 1. Translucent acoustic fill relative to the central column spine
-                    ctx.beginPath();
-                    ctx.moveTo(spineX, padY);
-                    for (let i = 0; i <= sampleCount; i++) {
-                        ctx.lineTo(points[i].x, points[i].y);
-                    }
-                    ctx.lineTo(spineX, padY + usableH);
-                    ctx.closePath();
-
-                    const fillAlpha = isDark ? channel.fillAlphaDark : channel.fillAlphaLight;
-                    ctx.fillStyle = `rgba(${rgb}, ${fillAlpha})`;
-                    ctx.fill();
-
-                    // 2. Soft outer glow halo along the wave contour
-                    ctx.beginPath();
-                    ctx.moveTo(points[0].x, points[0].y);
-                    for (let i = 1; i <= sampleCount; i++) {
-                        ctx.lineTo(points[i].x, points[i].y);
-                    }
-                    ctx.strokeStyle = `rgba(${rgb}, ${isDark ? 0.22 : 0.16})`;
-                    ctx.lineWidth = channel.lineWidth + 2.3;
-                    ctx.lineCap = 'round';
-                    ctx.lineJoin = 'round';
-                    ctx.stroke();
-
-                    // 3. Crisp primary vertical sound wave stroke
-                    ctx.beginPath();
-                    ctx.moveTo(points[0].x, points[0].y);
-                    for (let i = 1; i <= sampleCount; i++) {
-                        ctx.lineTo(points[i].x, points[i].y);
-                    }
-                    const strokeAlpha = isDark ? channel.strokeAlphaDark : channel.strokeAlphaLight;
-                    ctx.strokeStyle = `rgba(${rgb}, ${strokeAlpha})`;
-                    ctx.lineWidth = channel.lineWidth;
-                    ctx.lineCap = 'round';
-                    ctx.lineJoin = 'round';
-                    ctx.stroke();
-                });
-
-                // 4. Detect & highlight nodal crossings where any two waves intersect each other
-                const pairs = [
-                    [0, 1],
-                    [1, 2],
-                    [0, 2]
-                ];
-
-                for (let p = 0; p < pairs.length; p++) {
-                    const ptsA = wavePaths[pairs[p][0]].points;
-                    const ptsB = wavePaths[pairs[p][1]].points;
-
-                    for (let i = 2; i < sampleCount - 2; i++) {
-                        const d0 = ptsA[i - 1].x - ptsB[i - 1].x;
-                        const d1 = ptsA[i].x - ptsB[i].x;
-
-                        // Sign change indicates a true criss-cross intersection between two waves
-                        if ((d0 <= 0 && d1 > 0) || (d0 >= 0 && d1 < 0)) {
-                            const denom = Math.abs(d0 - d1);
-                            const frac = denom > 1e-5 ? Math.abs(d0) / denom : 0.5;
-                            const crossX = ptsA[i - 1].x + (ptsA[i].x - ptsA[i - 1].x) * frac;
-                            const crossY = ptsA[i - 1].y + (ptsA[i].y - ptsA[i - 1].y) * frac;
-
-                            // Outer nodal halo
-                            ctx.beginPath();
-                            ctx.arc(crossX, crossY, 3.6, 0, Math.PI * 2);
-                            ctx.fillStyle = `rgba(${rgbCore}, ${isDark ? 0.28 : 0.22})`;
-                            ctx.fill();
-
-                            // Bright inner intersection spark
-                            ctx.beginPath();
-                            ctx.arc(crossX, crossY, 1.55, 0, Math.PI * 2);
-                            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.85)' : `rgba(${rgbCore}, 0.95)`;
-                            ctx.fill();
-                        }
-                    }
-                }
-            }
-
-            /**
-             * Continuous 60fps Harmonic Wave Render Loop across all 7 columns
-             */
-            function startWaveAnimationLoop() {
-                if (globalWaveRafId !== null) return;
-
-                function frame(nowMs) {
-                    for (let i = 0; i < TEMPORAL_COLUMNS.length; i++) {
-                        drawColumnHmacMatrix(TEMPORAL_COLUMNS[i].id, nowMs);
-                    }
-                    globalWaveRafId = requestAnimationFrame(frame);
-                }
-
-                globalWaveRafId = requestAnimationFrame(frame);
-            }
-
-            /**
-             * Redraw all 7 vertical canvases immediately (on resize or theme change)
-             */
-            function redrawAllMatrices() {
-                const nowMs = performance.now();
-                TEMPORAL_COLUMNS.forEach(col => drawColumnHmacMatrix(col.id, nowMs));
-            }
-
-            /**
-             * Compute & Update the 7th Anchor Date Column + Header Key Pill
-             */
-            async function updateAnchorColumnAndHeader(forceRecompute = false) {
-                const state = columnStates.anchor;
-                if (!state) return;
-
-                const overlayEl = document.getElementById('anchor-empty-overlay');
-
-                if (!anchorDateState) {
-                    state.lastInput = null;
-                    state.prevBytes = new Uint8Array(32);
-                    state.bytes = new Uint8Array(32);
-                    state.hex = '';
-
-                    if (headerAnchorLabelEl) headerAnchorLabelEl.textContent = 'Set Anchor Date';
-                    if (headerAnchorValueEl) headerAnchorValueEl.textContent = '';
-                    if (headerAnchorKeySepEl) headerAnchorKeySepEl.classList.add('hidden');
-                    if (headerAnchorKeySigEl) headerAnchorKeySigEl.classList.add('hidden');
-                    if (footerAnchorSummaryEl) {
-                        footerAnchorSummaryEl.textContent = 'Hover or tap any vertical column to inspect its 256-bit hex digest & canonical input';
-                    }
-
-                    if (state.dom.title) {
-                        state.dom.title.innerHTML = `<span class="hidden sm:inline">Anchor</span><span class="sm:hidden">ANC</span>`;
-                    }
-                    if (state.dom.badge) state.dom.badge.textContent = '00:00';
-                    if (state.dom.shortHex) state.dom.shortHex.textContent = '--------';
-                    if (state.dom.tooltipTitle) state.dom.tooltipTitle.textContent = 'Anchor • HMAC-SHA-256';
-                    if (state.dom.tooltipInput) state.dom.tooltipInput.textContent = 'No date set (click column to pick)';
-                    if (state.dom.tooltipHex) state.dom.tooltipHex.textContent = '--------';
-                    if (overlayEl) overlayEl.classList.remove('hidden');
-
-                    drawColumnHmacMatrix('anchor', performance.now());
-                    return;
-                }
-
-                if (overlayEl) overlayEl.classList.add('hidden');
-
-                const canonicalInput = buildAnchorCanonicalString(anchorDateState, useUtc);
-                const shortDisplayDate = buildAnchorDisplayDate(anchorDateState);
-                const labelText = anchorDateState.label || 'Birthday';
-
-                if (hmacCryptoKey && (forceRecompute || state.lastInput !== canonicalInput)) {
-                    const hadPreviousInput = state.lastInput !== null;
-                    state.prevBytes = hadPreviousInput ? new Uint8Array(state.bytes) : new Uint8Array(32);
-                    state.lastInput = canonicalInput;
-
-                    const encoder = new TextEncoder();
-                    const signatureBuffer = await window.crypto.subtle.sign(
-                        'HMAC',
-                        hmacCryptoKey,
-                        encoder.encode(canonicalInput)
-                    );
-                    state.bytes = new Uint8Array(signatureBuffer);
-                    state.hex = bytesToHex(state.bytes);
-                    animateColumnWaveMorph('anchor');
-                } else {
-                    drawColumnHmacMatrix('anchor', performance.now());
-                }
-
-                const shortSig = state.hex ? `${state.hex.slice(0, 8)}…` : '--------';
-
-                // Update Header Button & Key Fingerprint Pill
-                if (headerAnchorLabelEl) headerAnchorLabelEl.textContent = `${labelText}:`;
-                if (headerAnchorValueEl) headerAnchorValueEl.textContent = `${shortDisplayDate} 00:00`;
-
-                if (headerAnchorKeySepEl && headerAnchorKeySigEl) {
-                    headerAnchorKeySepEl.classList.remove('hidden');
-                    headerAnchorKeySigEl.classList.remove('hidden');
-                    headerAnchorKeySigEl.textContent = `${labelText} ${shortDisplayDate} 00:00 [${state.hex.slice(0, 8)}]`;
-                    headerAnchorKeySigEl.title = `${labelText} (${canonicalInput}) HMAC-SHA-256: ${state.hex}`;
-                }
-
-                if (footerAnchorSummaryEl) {
-                    footerAnchorSummaryEl.innerHTML = `<strong class="text-amber-600 dark:text-amber-400 font-medium">${labelText}</strong> anchored at <code class="font-mono text-slate-700 dark:text-slate-200">${canonicalInput}</code> • Sig: <code class="font-mono text-amber-600 dark:text-amber-400">${shortSig}</code>`;
-                }
-
-                // Update 7th Column Header & Tooltip
-                if (state.dom.title) {
-                    state.dom.title.innerHTML = `<span class="hidden sm:inline">${labelText}</span><span class="sm:hidden">ANC</span>`;
-                }
-                if (state.dom.badge) {
-                    state.dom.badge.textContent = `${pad2(anchorDateState.day)}/${pad2(anchorDateState.month)}/${String(anchorDateState.year).slice(-2)}`;
-                    state.dom.badge.title = `${shortDisplayDate} 00:00:00`;
-                }
-                if (state.dom.shortHex) {
-                    state.dom.shortHex.textContent = state.hex.slice(0, 8);
-                }
-                if (state.dom.tooltipTitle) {
-                    state.dom.tooltipTitle.textContent = `${labelText} (00:00:00) • HMAC-SHA-256`;
-                }
-                if (state.dom.tooltipInput) {
-                    state.dom.tooltipInput.textContent = canonicalInput;
-                }
-                if (state.dom.tooltipHex) {
-                    state.dom.tooltipHex.textContent = state.hex;
-                }
-            }
-
-            /**
-             * Extract formatted temporal components (Local or UTC) from a Date instance
-             */
-            function getTemporalParts(date) {
-                if (useUtc) {
-                    return {
-                        year: String(date.getUTCFullYear()),
-                        month: pad2(date.getUTCMonth() + 1),
-                        day: pad2(date.getUTCDate()),
-                        hour: pad2(date.getUTCHours()),
-                        minute: pad2(date.getUTCMinutes()),
-                        second: pad2(date.getUTCSeconds())
-                    };
-                }
-                return {
-                    year: String(date.getFullYear()),
-                    month: pad2(date.getMonth() + 1),
-                    day: pad2(date.getDate()),
-                    hour: pad2(date.getHours()),
-                    minute: pad2(date.getMinutes()),
-                    second: pad2(date.getSeconds())
-                };
-            }
-
-            /**
-             * Compute HMAC-SHA-256 and update any live temporal columns whose unit changed
-             */
-            async function updateTemporalMatrices(forceAll = false) {
-                if (!hmacCryptoKey) return;
-
-                const now = new Date();
-                const parts = getTemporalParts(now);
-                const secondStamp = `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
-
-                // Only recompute once per second tick unless forced
-                if (!forceAll && secondStamp === lastRenderedSecondKey) {
-                    return;
-                }
-                lastRenderedSecondKey = secondStamp;
-
-                // Update top bar live clock displays
-                const suffix = useUtc ? ' UTC' : '';
-                if (liveClockDisplayEl) liveClockDisplayEl.textContent = `${secondStamp}${suffix}`;
-                if (mobileClockDisplayEl) mobileClockDisplayEl.textContent = `${secondStamp}${suffix}`;
-
-                // Subtle header indicator pulse on every second
-                if (pulseDotEl) {
-                    pulseDotEl.classList.add('scale-150');
-                    setTimeout(() => pulseDotEl.classList.remove('scale-150'), 140);
-                }
-
-                const encoder = new TextEncoder();
-                const liveColumns = TEMPORAL_COLUMNS.filter(c => !c.isAnchor);
-
-                await Promise.all(liveColumns.map(async (col) => {
-                    const state = columnStates[col.id];
-                    const canonicalInput = col.extractInput(parts);
-                    const unitBadgeVal = col.extractValue(parts);
-
-                    // Skip re-signing if this unit (e.g., Year or Month) hasn't changed since last check
-                    if (!forceAll && state.lastInput === canonicalInput) {
-                        return;
-                    }
-
-                    const hadPreviousInput = state.lastInput !== null;
-                    state.prevBytes = hadPreviousInput ? new Uint8Array(state.bytes) : new Uint8Array(32);
-                    state.lastInput = canonicalInput;
-
-                    const signatureBuffer = await window.crypto.subtle.sign(
-                        'HMAC',
-                        hmacCryptoKey,
-                        encoder.encode(canonicalInput)
-                    );
-                    state.bytes = new Uint8Array(signatureBuffer);
-                    state.hex = bytesToHex(state.bytes);
-
-                    // Update header badge, short hex & tooltip details
-                    if (state.dom.badge) {
-                        state.dom.badge.textContent = unitBadgeVal;
-                        state.dom.badge.classList.add('ring-2', 'ring-indigo-400/60');
-                        setTimeout(() => {
-                            state.dom.badge.classList.remove('ring-2', 'ring-indigo-400/60');
-                        }, 220);
-                    }
-                    if (state.dom.shortHex) {
-                        state.dom.shortHex.textContent = state.hex.slice(0, 8);
-                    }
-                    if (state.dom.tooltipInput) {
-                        state.dom.tooltipInput.textContent = canonicalInput;
-                    }
-                    if (state.dom.tooltipHex) {
-                        state.dom.tooltipHex.textContent = state.hex;
-                    }
-
-                    animateColumnWaveMorph(col.id);
-                }));
-            }
-
-            /**
-             * Anchor Date Modal Controls
-             */
-            function updateAnchorCanonicalPreview() {
-                const d = parseInt(anchorDayInput.value, 10);
-                const m = parseInt(anchorMonthInput.value, 10);
-                const y = parseInt(anchorYearInput.value, 10);
-                if (isValidCalendarDate(y, m, d)) {
-                    anchorCanonicalPreview.textContent = buildAnchorCanonicalString({ day: d, month: m, year: y }, useUtc);
-                } else {
-                    anchorCanonicalPreview.textContent = useUtc ? 'YYYY-MM-DDT00:00:00Z' : 'YYYY-MM-DDT00:00:00';
-                }
-            }
-
-            function openAnchorModal() {
-                if (anchorDateState) {
-                    anchorLabelInput.value = anchorDateState.label || 'Birthday';
-                    anchorDayInput.value = String(anchorDateState.day);
-                    anchorMonthInput.value = String(anchorDateState.month);
-                    anchorYearInput.value = String(anchorDateState.year);
-                    btnClearAnchor.classList.remove('hidden');
-                } else {
-                    anchorLabelInput.value = 'Birthday';
-                    anchorDayInput.value = '';
-                    anchorMonthInput.value = '1';
-                    anchorYearInput.value = '';
-                    btnClearAnchor.classList.add('hidden');
-                }
-                updateAnchorCanonicalPreview();
-                anchorModal.classList.remove('hidden');
-                setTimeout(() => anchorDayInput.focus(), 20);
-            }
-
-            function closeAnchorModal() {
-                anchorModal.classList.add('hidden');
-            }
-
-            async function handleAnchorFormSubmit(e) {
-                e.preventDefault();
-                const day = parseInt(anchorDayInput.value, 10);
-                const month = parseInt(anchorMonthInput.value, 10);
-                const year = parseInt(anchorYearInput.value, 10);
-                const label = (anchorLabelInput.value || 'Birthday').trim() || 'Birthday';
-
-                if (!isValidCalendarDate(year, month, day)) {
-                    showToast('Please enter a valid calendar day, month, and year.', 'error');
-                    return;
-                }
-
-                saveStoredAnchorDate({ day, month, year, label });
-                await updateAnchorColumnAndHeader(true);
-                closeAnchorModal();
-                showToast(`Anchored ${label} (${pad2(day)}/${pad2(month)}/${pad4(year)} 00:00:00).`, 'success');
-            }
-
-            async function handleClearAnchor() {
-                saveStoredAnchorDate(null);
-                await updateAnchorColumnAndHeader(true);
-                closeAnchorModal();
-                showToast('Cleared anchor date.', 'info');
-            }
-
-            /**
-             * Copy Fingerprint to Clipboard (using safe fallback for iframe compatibility)
-             */
-            function copyKeyFingerprint() {
-                const text = keyFingerprintEl ? keyFingerprintEl.textContent : '';
-                if (!text || text === '--------') return;
-
-                const tempInput = document.createElement('input');
-                tempInput.value = text;
-                document.body.appendChild(tempInput);
-                tempInput.select();
-                try {
-                    document.execCommand('copy');
-                    showToast(`Copied HMAC Key ID (${text}) to clipboard.`, 'success');
-                } catch (e) {
-                    showToast('Unable to copy Key ID.', 'error');
-                }
-                document.body.removeChild(tempInput);
-            }
-
-            /**
-             * Bind UI Controls & Responsive Listeners
-             */
-            function bindEvents() {
-                btnTzToggle.addEventListener('click', async () => {
-                    useUtc = !useUtc;
-                    localStorage.setItem(STORAGE_KEY_TZ_MODE, useUtc ? 'utc' : 'local');
-                    tzLabelEl.textContent = useUtc ? 'UTC' : 'LOCAL';
-                    await updateAnchorColumnAndHeader(true);
-                    await updateTemporalMatrices(true);
-                    showToast(`Switched clock source to ${useUtc ? 'UTC' : 'Local Time'}.`, 'info');
-                });
-
-                btnAnchorDate.addEventListener('click', openAnchorModal);
-                btnCloseAnchorModal.addEventListener('click', closeAnchorModal);
-                btnCancelAnchor.addEventListener('click', closeAnchorModal);
-                btnClearAnchor.addEventListener('click', handleClearAnchor);
-                anchorForm.addEventListener('submit', handleAnchorFormSubmit);
-
-                [anchorDayInput, anchorMonthInput, anchorYearInput].forEach(el => {
-                    el.addEventListener('input', updateAnchorCanonicalPreview);
-                    el.addEventListener('change', updateAnchorCanonicalPreview);
-                });
-
-                anchorModal.addEventListener('click', (e) => {
-                    if (e.target === anchorModal) closeAnchorModal();
-                });
-
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape' && !anchorModal.classList.contains('hidden')) {
-                        closeAnchorModal();
-                    }
-                });
-
-                btnCopyKey.addEventListener('click', copyKeyFingerprint);
-
-                btnExportKey.addEventListener('click', exportPrivateKeyJson);
-                btnImportKey.addEventListener('click', () => keyFileInput.click());
-                keyFileInput.addEventListener('change', (e) => {
-                    if (e.target.files && e.target.files[0]) {
-                        importPrivateKeyJson(e.target.files[0]);
-                    }
-                });
-
-                window.addEventListener('resize', () => {
-                    requestAnimationFrame(redrawAllMatrices);
-                });
-
-                if (window.matchMedia) {
-                    const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-                    if (colorSchemeQuery.addEventListener) {
-                        colorSchemeQuery.addEventListener('change', redrawAllMatrices);
-                    }
-                }
-            }
-
-            /**
-             * Application Bootstrap on Window Load
-             */
-            window.onload = async function () {
-                const savedTz = localStorage.getItem(STORAGE_KEY_TZ_MODE);
-                useUtc = savedTz === 'utc';
-                if (tzLabelEl) tzLabelEl.textContent = useUtc ? 'UTC' : 'LOCAL';
-
-                anchorDateState = loadStoredAnchorDate();
-
-                buildColumnPanels();
-                bindEvents();
-
-                await initHmacKey();
-                await updateAnchorColumnAndHeader(true);
-                await updateTemporalMatrices(true);
-
-                // Start continuous silky 60fps harmonic wave motion & criss-cross braiding loop
-                startWaveAnimationLoop();
-
-                // Sub-second polling (100ms) ensures crisp, zero-drift second transitions
-                tickIntervalId = setInterval(() => {
-                    updateTemporalMatrices(false);
-                }, 100);
-            };
-        })();
-    </script>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="mt-auto py-5 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-xs text-slate-500 dark:text-slate-400">
+  © 2026 <a href="https://kalv.co.uk" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 dark:text-slate-200 hover:text-indigo-600 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4">Kalvir Sandhu</a>. Web Crypto API • Deterministic HMAC-SHA-256 rain &amp; mountain visualisation
+</footer>
+
+<script>
+(function () {
+'use strict';
+
+const K_JWK = 'chronohmac_signing_key_jwk_v1', K_TZ = 'chronohmac_tz_mode_v1', K_ANCHOR = 'chronohmac_anchor_date_v1';
+const MORPH_MS = 380, RAIN_LANES = 8, DROPS_PER_LANE = 4, RIDGE_SAMPLES = 129;
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* Year / Month / Day / Hour (rain) + Anchor (mountain range). Minute & Second removed. */
+const COLS = [
+  { id:'year',  label:'Year',  short:'YR',  spec:'YYYY',          val:t=>t.year,  inp:t=>`${t.year}` },
+  { id:'month', label:'Month', short:'MO',  spec:'YYYY-MM',       val:t=>t.month, inp:t=>`${t.year}-${t.month}` },
+  { id:'day',   label:'Day',   short:'DY',  spec:'YYYY-MM-DD',    val:t=>t.day,   inp:t=>`${t.year}-${t.month}-${t.day}` },
+  { id:'hour',  label:'Hour',  short:'HR',  spec:'YYYY-MM-DDTHH', val:t=>t.hour,  inp:t=>`${t.year}-${t.month}-${t.day}T${t.hour}` },
+  { id:'anchor',label:'Anchor',short:'ANC', spec:'YYYY-MM-DDT00:00:00', isAnchor:true }
+];
+
+/* Rain personality per time column (speed, sway frequency, sway amplitude, wind direction) */
+const RAIN_PROFILES = [
+  { speedScale:0.92, swayFreq:1.55, swayAmp:1.00, dir: 1 },
+  { speedScale:1.05, swayFreq:1.85, swayAmp:1.15, dir:-1 },
+  { speedScale:1.16, swayFreq:2.10, swayAmp:0.95, dir: 1 },
+  { speedScale:0.98, swayFreq:1.65, swayAmp:1.25, dir:-1 }
+];
+
+let hmacKey = null, keyJwk = null, useUtc = false, anchor = null, lastKey = '', rafId = null;
+const S = {}; // per-column state
+
+const $ = id => document.getElementById(id);
+const grid = $('columns-grid'), clockEl = $('mobile-clock-display'), pulse = $('pulse-dot'), fpEl = $('key-fingerprint');
+const hSep = $('header-anchor-key-sep'), hSig = $('header-anchor-key-sig'), hLabel = $('header-anchor-label'), hValue = $('header-anchor-value');
+const footSum = $('footer-anchor-summary'), tzLabel = $('tz-label'), keyInput = $('key-file-input');
+const modal = $('anchor-modal'), aLabel = $('anchor-label-input'), aDay = $('anchor-day-input'), aMonth = $('anchor-month-input'), aYear = $('anchor-year-input'), aPrev = $('anchor-canonical-preview');
+MONTHS.forEach((m,i) => aMonth.add(new Option(`${String(i+1).padStart(2,'0')} • ${m}`, i+1)));
+
+const pad2 = n => String(n).padStart(2,'0'), pad4 = n => String(n).padStart(4,'0');
+const hex = b => Array.from(b).map(x => x.toString(16).padStart(2,'0')).join('');
+const ease = t => 1 - Math.pow(1 - t, 3);
+const isDarkMode = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+function validDate(y, m, d) {
+  if (![y,m,d].every(Number.isInteger) || y<1 || y>9999 || m<1 || m>12 || d<1 || d>31) return false;
+  const t = new Date(Date.UTC(2000, m-1, d)); t.setUTCFullYear(y);
+  return t.getUTCFullYear()===y && t.getUTCMonth()===m-1 && t.getUTCDate()===d;
+}
+/* Anchor is a calendar date, so its input is timezone-independent: the mountain never changes with LOCAL/UTC. */
+const anchorInput = a => a ? `${pad4(a.year)}-${pad2(a.month)}-${pad2(a.day)}T00:00:00` : '';
+const anchorShort = a => a ? `${pad2(a.day)}/${pad2(a.month)}/${pad4(a.year)}` : 'Not Set';
+
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = 'pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-200 ' +
+    (type==='error' ? 'border-rose-500/40 bg-rose-950/90 text-rose-100' : type==='success' ? 'border-emerald-500/40 bg-slate-900/95 text-emerald-100' : 'border-slate-700 bg-slate-900/95 text-slate-100');
+  el.textContent = msg; $('toast-container').appendChild(el);
+  setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 220); }, 3000);
+}
+
+/* ───────── Key + anchor persistence ───────── */
+function loadAnchor() {
+  try {
+    const p = JSON.parse(localStorage.getItem(K_ANCHOR) || 'null');
+    if (p && validDate(+p.year, +p.month, +p.day)) return { day:+p.day, month:+p.month, year:+p.year, label:(p.label||'Birthday').trim()||'Birthday' };
+  } catch (e) {}
+  return null;
+}
+function saveAnchor(a) { anchor = a; a ? localStorage.setItem(K_ANCHOR, JSON.stringify(a)) : localStorage.removeItem(K_ANCHOR); }
+
+async function initKey() {
+  try {
+    const stored = localStorage.getItem(K_JWK);
+    if (stored) {
+      keyJwk = JSON.parse(stored);
+      hmacKey = await crypto.subtle.importKey('jwk', keyJwk, { name:'HMAC', hash:'SHA-256' }, true, ['sign']);
+    } else {
+      hmacKey = await crypto.subtle.generateKey({ name:'HMAC', hash:'SHA-256', length:256 }, true, ['sign']);
+      keyJwk = await crypto.subtle.exportKey('jwk', hmacKey);
+      localStorage.setItem(K_JWK, JSON.stringify(keyJwk));
+    }
+    await updateFingerprint();
+  } catch (err) { console.error(err); toast('Failed to initialise Web Crypto HMAC key.', 'error'); }
+}
+async function updateFingerprint() {
+  try {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(keyJwk.k));
+    fpEl.textContent = hex(new Uint8Array(d)).slice(0, 8).toUpperCase();
+  } catch (e) { fpEl.textContent = 'HMAC-256'; }
+}
+function exportKey() {
+  if (!keyJwk) return toast('No private key available to export.', 'error');
+  const a = S.anchor;
+  const payload = { application:'ChronoHMAC', version:3, cipher:'HMAC-SHA-256', keyFingerprint:fpEl.textContent, exportedAt:new Date().toISOString(),
+    privateKeyJwk:keyJwk, anchorDate: anchor ? { ...anchor, canonicalInput:anchorInput(anchor), signatureHex:a.hex } : null };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' }));
+  const el = document.createElement('a'); el.href = url; el.download = `chronohmac-private-key-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(el); el.click(); el.remove(); URL.revokeObjectURL(url);
+  toast(`Exported private HMAC key (${fpEl.textContent})${anchor ? ' & anchor date' : ''}.`, 'success');
+}
+async function importKey(file) {
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const jwk = parsed && parsed.privateKeyJwk ? parsed.privateKeyJwk : parsed;
+    if (!jwk || jwk.kty !== 'oct' || !jwk.k) throw new Error('Invalid HMAC-SHA-256 JWK key file.');
+    hmacKey = await crypto.subtle.importKey('jwk', jwk, { name:'HMAC', hash:'SHA-256' }, true, ['sign']);
+    keyJwk = await crypto.subtle.exportKey('jwk', hmacKey);
+    localStorage.setItem(K_JWK, JSON.stringify(keyJwk));
+    const ad = parsed && parsed.anchorDate;
+    if (ad && validDate(+ad.year, +ad.month, +ad.day)) saveAnchor({ day:+ad.day, month:+ad.month, year:+ad.year, label:(ad.label||'Birthday').trim()||'Birthday' });
+    await updateFingerprint(); await updateAnchor(true); await updateTemporal(true);
+    toast(`Restored private HMAC key (${fpEl.textContent}).`, 'success');
+  } catch (err) { toast(`Failed to import key: ${err.message}`, 'error'); }
+  finally { keyInput.value = ''; }
+}
+
+/* ───────── Column DOM ───────── */
+function buildColumns() {
+  grid.innerHTML = '';
+  COLS.forEach((col, i) => {
+    const A = !!col.isAnchor;
+    // Tooltip placement keeps the card on-screen even at 5 narrow mobile columns
+    const tipPos = i <= 1 ? 'left-2' : i === 2 ? 'left-1/2 -translate-x-1/2' : 'right-2';
+    const el = document.createElement('div');
+    el.className = 'flex flex-col items-stretch relative group select-none transition-colors ' +
+      (A ? 'bg-amber-50/35 dark:bg-amber-950/15 hover:bg-amber-50/70 dark:hover:bg-amber-950/30' : 'bg-slate-50/40 dark:bg-slate-950/30 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20');
+    el.innerHTML = `
+      <div class="px-1 sm:px-2.5 py-3 border-b border-slate-100 dark:border-slate-800/80 bg-white/75 dark:bg-slate-900/75 flex flex-col items-center text-center gap-1.5">
+        <span id="title-${col.id}" class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider truncate max-w-full ${A ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}">
+          <span class="hidden sm:inline">${col.label}</span><span class="sm:hidden">${col.short}</span></span>
+        <span id="badge-${col.id}" class="font-mono text-[11px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-md border truncate max-w-full transition-all duration-150 ${A ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/70' : 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60'}">--</span>
+        <span id="short-${col.id}" class="hidden md:inline-block font-mono text-[10px] text-slate-400 dark:text-slate-500 truncate max-w-full">--------</span>
+      </div>
+      <div id="wrap-${col.id}" tabindex="0" role="img" aria-label="${col.label} HMAC-SHA-256 ${A ? 'mountain range' : 'rain'} visualisation"
+           class="flex-1 min-h-[420px] sm:min-h-[480px] relative focus:outline-none ${A ? 'cursor-pointer' : 'cursor-crosshair'}">
+        <canvas id="canvas-${col.id}" class="absolute inset-0 w-full h-full block"></canvas>
+        ${A ? `<div id="anchor-empty-overlay" class="absolute inset-0 flex items-center justify-center p-2 text-center pointer-events-none">
+          <span class="px-2 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/70 text-[10px] font-medium leading-tight">Tap to set<br>a date</span></div>` : ''}
+        <div class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute ${tipPos} top-3 z-30 w-60 sm:w-64 p-3 rounded-xl bg-slate-900/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
+          <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider ${A ? 'text-amber-400' : 'text-indigo-400'} mb-1.5">
+            <span id="tt-title-${col.id}">${col.label} • HMAC-SHA-256</span><span>${A ? '3 Ridges' : 'Rain'} • 256b</span></div>
+          <div class="mb-2 pb-1.5 border-b border-slate-700/80"><div class="text-[9px] font-sans uppercase tracking-wider text-slate-400">Input (${col.spec})</div>
+            <div id="tt-input-${col.id}" class="text-emerald-300 font-semibold mt-0.5 break-all">--</div></div>
+          <div><div class="text-[9px] font-sans uppercase tracking-wider text-slate-400 mb-0.5">64-Char Hex Digest</div>
+            <div id="tt-hex-${col.id}" class="break-all text-slate-200">Computing...</div></div>
+        </div>
+      </div>`;
+    grid.appendChild(el);
+    S[col.id] = { id:col.id, idx:i, isAnchor:A, lastInput:null, prevBytes:new Uint8Array(32), bytes:new Uint8Array(32), morphStart:0, hex:'',
+      ridges:null, prevRidges:null,
+      dom:{ title:$(`title-${col.id}`), badge:$(`badge-${col.id}`), short:$(`short-${col.id}`), wrap:$(`wrap-${col.id}`), canvas:$(`canvas-${col.id}`),
+            ttTitle:$(`tt-title-${col.id}`), ttInput:$(`tt-input-${col.id}`), ttHex:$(`tt-hex-${col.id}`) } };
+  });
+  S.anchor.dom.wrap.addEventListener('click', openModal);
+}
+
+/* ───────── RAIN (ported from the VaultPad HMAC strip) ───────── */
+function rotByte(bytes, byteIndex, lane) {
+  const idx = ((byteIndex + lane * 3) % 32 + 32) % 32, raw = bytes[idx] || 0, rot = (lane * 5 + (byteIndex % 7)) & 7;
+  return ((raw << rot) | (raw >>> (8 - rot))) & 0xff;
+}
+function raindrop(bytes, byteIndex, lane, slot, prof, timeSec, width, usableH, padY, lanePx) {
+  const nA = rotByte(bytes, byteIndex, lane) / 255, nB = rotByte(bytes, (byteIndex + 11) % 32, lane) / 255, nC = rotByte(bytes, (byteIndex + 23) % 32, lane) / 255;
+  const fall = (0.14 + nA * 0.28) * prof.speedScale;
+  const progress = (((slot / DROPS_PER_LANE + nB * 0.31 + timeSec * fall) % 1) + 1) % 1;
+  const y = padY + progress * usableH;
+  const fade = Math.sin(Math.PI * progress);
+  const baseX = 6 + ((lane + 0.5) / RAIN_LANES) * (width - 12);
+  const waveCycles = prof.swayFreq + nC * 1.15, wavePhase = nB * Math.PI * 2 + timeSec * 1.15 * prof.dir;
+  const sway = (1.6 + nA * 2.8) * prof.swayAmp * lanePx;       // sway scales with lane width so wide columns still look like rain
+  const x = Math.max(3.5, Math.min(width - 3.5, baseX + Math.sin(progress * Math.PI * 2 * waveCycles + wavePhase) * sway));
+  const radius = (1.25 + nC * 1.7) * (1 + (lanePx - 1) * 0.3);
+  const bit = ((rotByte(bytes, byteIndex, lane) >> (slot * 2)) & 1) === 1;
+  return { x, y, radius, alpha:(bit ? 0.92 : 0.55) * Math.pow(fade, 0.55), progress, waveCycles, wavePhase, sway, baseX, bit };
+}
+function drawRain(st, ctx, w, h, now, dark) {
+  const prof = RAIN_PROFILES[st.idx % RAIN_PROFILES.length], padY = 12, usableH = Math.max(180, h - padY * 2);
+  const lanePx = Math.max(1, Math.min(3.5, ((w - 12) / RAIN_LANES) / 6.25));
+  ctx.lineWidth = 0.6; ctx.strokeStyle = dark ? 'rgba(148,163,184,0.08)' : 'rgba(100,116,139,0.09)';
+  for (let c = 0; c < RAIN_LANES; c++) {
+    const x = 6 + ((c + 0.5) / RAIN_LANES) * (w - 12);
+    ctx.beginPath(); ctx.moveTo(x, padY); ctx.lineTo(x, padY + usableH); ctx.stroke();
+  }
+  const colors = dark ? ['129,140,248','96,165,250','167,139,250'] : ['79,70,229','37,99,235','109,40,217'];
+  const morphT = ease(Math.max(0, Math.min(1, (st.morphStart > 0 ? now - st.morphStart : MORPH_MS) / MORPH_MS))), morphing = morphT < 1, t = now * 0.001;
+  for (let lane = 0; lane < RAIN_LANES; lane++) {
+    const rgb = colors[lane % 3];
+    for (let slot = 0; slot < DROPS_PER_LANE; slot++) {
+      const bi = lane * DROPS_PER_LANE + slot;
+      const cur = raindrop(st.bytes, bi, lane, slot, prof, t, w, usableH, padY, lanePx);
+      let { x, y, radius, alpha } = cur;
+      if (morphing) {
+        const pv = raindrop(st.prevBytes, bi, lane, slot, prof, t, w, usableH, padY, lanePx);
+        x = pv.x + (cur.x - pv.x) * morphT;
+        if (Math.abs(cur.y - pv.y) < usableH * 0.45) y = pv.y + (cur.y - pv.y) * morphT;
+        radius = pv.radius + (cur.radius - pv.radius) * morphT; alpha = pv.alpha + (cur.alpha - pv.alpha) * morphT;
+      }
+      if (alpha <= 0.02) continue;
+      for (let tr = 1; tr <= 3; tr++) {                         // micro-droplet wake
+        const tp = cur.progress - tr * 0.014; if (tp <= 0.01) continue;
+        const tx = Math.max(3, Math.min(w - 3, cur.baseX + Math.sin(tp * Math.PI * 2 * cur.waveCycles + cur.wavePhase) * cur.sway));
+        const ta = alpha * (0.42 - tr * 0.11); if (ta <= 0.01) continue;
+        ctx.beginPath(); ctx.arc(tx, padY + tp * usableH, Math.max(0.55, radius * (1 - tr * 0.24)), 0, 6.2832);
+        ctx.fillStyle = `rgba(${rgb},${ta.toFixed(3)})`; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(x, y, radius * 2.15, 0, 6.2832); ctx.fillStyle = `rgba(${rgb},${(alpha * 0.2).toFixed(3)})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.2832); ctx.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`; ctx.fill();
+      if (cur.bit && radius > 1.75) {
+        ctx.beginPath(); ctx.arc(x - radius * 0.28, y - radius * 0.28, radius * 0.34, 0, 6.2832);
+        ctx.fillStyle = `rgba(255,255,255,${(alpha * 0.8).toFixed(3)})`; ctx.fill();
+      }
+    }
+  }
+}
+
+/* ───────── MOUNTAIN RANGE (3 vertical ridgelines seeded by the anchor date's HMAC) ───────── */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/* Bytes [10L..10L+9] give 7 anchor summits + roughness; midpoint displacement (seeded from the same bytes) adds the jagged detail. */
+function buildRidge(bytes, L) {
+  const s = L * 10;
+  const rnd = mulberry32((((bytes[s] << 24) | (bytes[s+1] << 16) | (bytes[s+2] << 8) | bytes[s+3]) ^ (((bytes[30] << 8) | bytes[31]) * (L + 1))) >>> 0);
+  let h = [0]; for (let i = 1; i <= 7; i++) h.push(0.18 + 0.82 * bytes[s + i] / 255); h.push(0);
+  const rough = 0.42 + 0.26 * bytes[s + 9] / 255; let disp = 0.28;
+  for (let lv = 0; lv < 4; lv++) {
+    const n = [];
+    for (let i = 0; i < h.length - 1; i++) { n.push(h[i]); n.push(Math.max(0, (h[i] + h[i+1]) / 2 + (rnd() - 0.5) * 2 * disp)); }
+    n.push(h[h.length - 1]); h = n; disp *= rough;
+  }
+  const mx = Math.max(...h) || 1;
+  return h.map(v => Math.pow(v / mx, 1.15));              // 129 samples, 0 = ground line, 1 = tallest summit
+}
+const buildRidges = bytes => [0, 1, 2].map(L => buildRidge(bytes, L));
+
+function drawMountains(st, ctx, w, h, now, dark) {
+  const padY = 14, usableH = Math.max(180, h - padY * 2), amp = w * 0.30, bases = [0.10, 0.38, 0.66].map(r => w * r);
+  const rgb = dark ? ['253,224,71','251,191,36','245,158,11'] : ['234,88,12','217,119,6','180,83,9'];
+  bases.forEach(bx => { ctx.beginPath(); ctx.moveTo(bx, padY); ctx.lineTo(bx, padY + usableH); ctx.lineWidth = 0.75; ctx.strokeStyle = dark ? 'rgba(245,158,11,0.14)' : 'rgba(217,119,6,0.14)'; ctx.stroke(); });
+  if (!anchor || !st.ridges) return;
+  const m = ease(Math.max(0, Math.min(1, (st.morphStart > 0 ? now - st.morphStart : MORPH_MS) / MORPH_MS)));
+  st.ridges.forEach((cur, L) => {
+    const prev = st.prevRidges ? st.prevRidges[L] : null, base = bases[L], c = rgb[L];
+    const hs = cur.map((v, i) => prev && m < 1 ? prev[i] + (v - prev[i]) * m : v);
+    const pts = hs.map((v, i) => ({ x: Math.min(w - 4, base + v * amp), y: padY + (i / (RIDGE_SAMPLES - 1)) * usableH, v }));
+    // translucent mass between ground line and ridgeline
+    const g = ctx.createLinearGradient(base, 0, base + amp, 0);
+    g.addColorStop(0, `rgba(${c},0.02)`); g.addColorStop(1, `rgba(${c},${dark ? 0.2 : 0.16})`);
+    ctx.beginPath(); ctx.moveTo(base, padY); pts.forEach(p => ctx.lineTo(p.x, p.y)); ctx.lineTo(base, padY + usableH); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    // ridgeline: glow + crisp stroke
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.strokeStyle = `rgba(${c},${dark ? 0.22 : 0.16})`; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = 1.6; ctx.stroke();
+    // snow-capped summits (two tallest local maxima)
+    const peaks = [];
+    for (let i = 5; i < pts.length - 5; i++) {
+      let ok = pts[i].v > 0.6; for (let j = -5; j <= 5 && ok; j++) if (pts[i + j].v > pts[i].v) ok = false;
+      if (ok) peaks.push(pts[i]);
+    }
+    peaks.sort((a, b) => b.v - a.v).slice(0, 2).forEach((p, k) => {
+      const tw = 0.65 + 0.35 * Math.sin(now * 0.002 + L * 2 + k * 1.7);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, 6.2832); ctx.fillStyle = `rgba(${c},${0.22 * tw})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 6.2832); ctx.fillStyle = dark ? `rgba(255,255,255,${0.9 * tw})` : `rgba(${c},${tw})`; ctx.fill();
+    });
+  });
+}
+
+function drawColumn(id, now = performance.now()) {
+  const st = S[id]; if (!st) return;
+  const cv = st.dom.canvas, w = Math.max(40, Math.round(st.dom.wrap.clientWidth || 72)), h = Math.max(240, Math.round(st.dom.wrap.clientHeight || 440)), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) cv.width = Math.round(w * dpr);
+  if (cv.height !== Math.round(h * dpr)) cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const dark = isDarkMode();
+  st.isAnchor ? drawMountains(st, ctx, w, h, now, dark) : drawRain(st, ctx, w, h, now, dark);
+}
+function loop(now) { COLS.forEach(c => drawColumn(c.id, now)); rafId = requestAnimationFrame(loop); }
+const redraw = () => COLS.forEach(c => drawColumn(c.id));
+
+/* ───────── Signing & updates ───────── */
+async function sign(st, input) {
+  st.prevBytes = st.lastInput !== null ? new Uint8Array(st.bytes) : new Uint8Array(32);
+  st.lastInput = input;
+  st.bytes = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, new TextEncoder().encode(input)));
+  st.hex = hex(st.bytes); st.morphStart = performance.now();
+}
+function getParts(d) {
+  const u = useUtc;
+  return { year:String(u ? d.getUTCFullYear() : d.getFullYear()), month:pad2((u ? d.getUTCMonth() : d.getMonth()) + 1),
+           day:pad2(u ? d.getUTCDate() : d.getDate()), hour:pad2(u ? d.getUTCHours() : d.getHours()) };
+}
+async function updateTemporal(force = false) {
+  if (!hmacKey) return;
+  const p = getParts(new Date()), key = `${p.year}-${p.month}-${p.day}T${p.hour}`;
+  if (!force && key === lastKey) return;             // only the hour can change now, so re-sign at most once an hour
+  lastKey = key;
+  clockEl.textContent = `${p.year}-${p.month}-${p.day} ${p.hour}h${useUtc ? ' UTC' : ''}`;
+  pulse.classList.add('scale-150'); setTimeout(() => pulse.classList.remove('scale-150'), 140);
+  await Promise.all(COLS.filter(c => !c.isAnchor).map(async col => {
+    const st = S[col.id], input = col.inp(p);
+    if (!force && st.lastInput === input) return;
+    await sign(st, input);
+    st.dom.badge.textContent = col.val(p);
+    st.dom.badge.classList.add('ring-2', 'ring-indigo-400/60'); setTimeout(() => st.dom.badge.classList.remove('ring-2', 'ring-indigo-400/60'), 220);
+    st.dom.short.textContent = st.hex.slice(0, 8); st.dom.ttInput.textContent = input; st.dom.ttHex.textContent = st.hex;
+  }));
+}
+async function updateAnchor(force = false) {
+  const st = S.anchor, d = st.dom, overlay = $('anchor-empty-overlay');
+  if (!anchor) {
+    st.lastInput = null; st.ridges = st.prevRidges = null; st.hex = '';
+    hLabel.textContent = 'Set Anchor Date'; hValue.textContent = ''; hSep.classList.add('hidden'); hSig.classList.add('hidden');
+    footSum.textContent = 'Hover or tap any column to inspect its 256-bit digest & canonical input';
+    d.title.innerHTML = '<span class="hidden sm:inline">Anchor</span><span class="sm:hidden">ANC</span>';
+    d.badge.textContent = '--'; d.short.textContent = '--------'; d.ttTitle.textContent = 'Anchor • HMAC-SHA-256';
+    d.ttInput.textContent = 'No date set (click column to pick)'; d.ttHex.textContent = '--------';
+    if (overlay) overlay.classList.remove('hidden');
+    return;
+  }
+  if (overlay) overlay.classList.add('hidden');
+  const input = anchorInput(anchor), label = anchor.label || 'Birthday', date = anchorShort(anchor);
+  if (hmacKey && (force || st.lastInput !== input)) {
+    const prev = st.ridges;
+    await sign(st, input);
+    st.prevRidges = prev; st.ridges = buildRidges(st.bytes);   // the date's HMAC → its own mountain range
+  }
+  hLabel.textContent = `${label}:`; hValue.textContent = date;
+  hSep.classList.remove('hidden'); hSig.classList.remove('hidden');
+  hSig.textContent = `${label} ${date} [${st.hex.slice(0, 8)}]`; hSig.title = `${label} (${input}) HMAC-SHA-256: ${st.hex}`;
+  footSum.innerHTML = `<strong class="text-amber-600 dark:text-amber-400 font-medium"></strong> anchored at <code class="font-mono"></code> • Sig: <code class="font-mono text-amber-600 dark:text-amber-400"></code>`;
+  footSum.children[0].textContent = label; footSum.children[1].textContent = input; footSum.children[2].textContent = `${st.hex.slice(0, 8)}…`;
+  d.title.innerHTML = `<span class="hidden sm:inline"></span><span class="sm:hidden">ANC</span>`; d.title.children[0].textContent = label;
+  d.badge.textContent = `${pad2(anchor.day)}/${pad2(anchor.month)}/${String(anchor.year).slice(-2)}`; d.badge.title = `${date} 00:00:00`;
+  d.short.textContent = st.hex.slice(0, 8); d.ttTitle.textContent = `${label} • HMAC-SHA-256`; d.ttInput.textContent = input; d.ttHex.textContent = st.hex;
+}
+
+/* ───────── Anchor modal ───────── */
+function previewCanonical() {
+  const y = parseInt(aYear.value, 10), m = parseInt(aMonth.value, 10), dd = parseInt(aDay.value, 10);
+  aPrev.textContent = validDate(y, m, dd) ? anchorInput({ year:y, month:m, day:dd }) : 'YYYY-MM-DDT00:00:00';
+}
+function openModal() {
+  aLabel.value = anchor ? anchor.label : 'Birthday'; aDay.value = anchor ? anchor.day : ''; aMonth.value = anchor ? anchor.month : 1; aYear.value = anchor ? anchor.year : '';
+  $('btn-clear-anchor').classList.toggle('hidden', !anchor);
+  previewCanonical(); modal.classList.remove('hidden'); setTimeout(() => aDay.focus(), 20);
+}
+const closeModal = () => modal.classList.add('hidden');
+
+function bind() {
+  $('btn-tz-toggle').addEventListener('click', async () => {
+    useUtc = !useUtc; localStorage.setItem(K_TZ, useUtc ? 'utc' : 'local'); tzLabel.textContent = useUtc ? 'UTC' : 'LOCAL';
+    await updateTemporal(true); toast(`Switched clock source to ${useUtc ? 'UTC' : 'Local Time'}.`, 'info');
+  });
+  $('btn-anchor-date').addEventListener('click', openModal);
+  $('btn-close-anchor-modal').addEventListener('click', closeModal);
+  $('btn-cancel-anchor').addEventListener('click', closeModal);
+  $('btn-clear-anchor').addEventListener('click', async () => { saveAnchor(null); await updateAnchor(true); closeModal(); toast('Cleared anchor date.', 'info'); });
+  $('anchor-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const day = parseInt(aDay.value, 10), month = parseInt(aMonth.value, 10), year = parseInt(aYear.value, 10), label = (aLabel.value || 'Birthday').trim() || 'Birthday';
+    if (!validDate(year, month, day)) return toast('Please enter a valid calendar day, month, and year.', 'error');
+    saveAnchor({ day, month, year, label }); await updateAnchor(true); closeModal(); toast(`Anchored ${label} (${anchorShort(anchor)}).`, 'success');
+  });
+  [aDay, aMonth, aYear].forEach(el => { el.addEventListener('input', previewCanonical); el.addEventListener('change', previewCanonical); });
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+  $('btn-copy-key').addEventListener('click', () => {
+    const t = fpEl.textContent; if (!t || t === '--------') return;
+    const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select();
+    try { document.execCommand('copy'); toast(`Copied HMAC Key ID (${t}) to clipboard.`, 'success'); } catch (e) { toast('Unable to copy Key ID.', 'error'); }
+    i.remove();
+  });
+  $('btn-export-key').addEventListener('click', exportKey);
+  $('btn-import-key').addEventListener('click', () => keyInput.click());
+  keyInput.addEventListener('change', e => importKey(e.target.files && e.target.files[0]));
+  window.addEventListener('resize', () => requestAnimationFrame(redraw));
+  if (window.matchMedia) { const q = window.matchMedia('(prefers-color-scheme: dark)'); if (q.addEventListener) q.addEventListener('change', redraw); }
+}
+
+window.onload = async function () {
+  useUtc = localStorage.getItem(K_TZ) === 'utc'; tzLabel.textContent = useUtc ? 'UTC' : 'LOCAL';
+  anchor = loadAnchor();
+  buildColumns(); bind();
+  await initKey(); await updateAnchor(true); await updateTemporal(true);
+  rafId = requestAnimationFrame(loop);
+  setInterval(() => updateTemporal(false), 1000);    // cheap check; signatures only change on the hour
+};
+})();
+</script>
 </body>
 </html>
