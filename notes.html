@@ -67,6 +67,12 @@
                         </svg>
                         <span class="hidden lg:inline">Backdrop</span>
                     </button>
+                    <button id="btn-bg-generate" type="button" title="Generate a new background (Asemic Archetypal Glyph or Morphogenesis &amp; Attractor Field)" aria-label="Generate background"
+                        class="inline-flex items-center justify-center p-1.5 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+                        <svg id="icon-bg-generate" class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
                     <button id="btn-bg-clear" type="button" title="Remove Background Image" aria-label="Remove Background Image"
                         class="hidden items-center justify-center p-1.5 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2399,6 +2405,421 @@ function drawMountains(st, ctx, w, h, now, dark) {
                 await refresh();
             }
             return { init, restore, getAnchor: () => anchor ? { ...anchor } : null };
+        })();
+
+
+        /**
+         * Background Generation Engines (from the Perception app):
+         * Asemic Archetypal Glyph + Morphogenesis & Attractor Field.
+         * Each press picks one engine at random, renders it with a fresh crypto seed, and replaces the backdrop.
+         */
+        const bgEngines = (function () {
+  function createCryptoSeed() {
+    const arr = new Uint32Array(4);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < 4; i++) {
+        arr[i] = (Math.random() * 0xffffffff) >>> 0;
+      }
+    }
+    const hex = Array.from(arr)
+      .map((n) => n.toString(16).padStart(8, '0'))
+      .join('')
+      .slice(0, 12)
+      .toUpperCase();
+    const numericSeed = (arr[0] ^ arr[1] ^ arr[2] ^ arr[3]) >>> 0;
+    return { numericSeed, hex: '0x' + hex };
+  }
+
+  function createRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createNoise2D(rng) {
+    const perm = new Uint8Array(512);
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = p[i];
+      p[i] = p[j];
+      p[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+
+    function fade(t) {
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+    function lerp(a, b, t) {
+      return a + t * (b - a);
+    }
+    function grad(hash, x, y) {
+      const h = hash & 7;
+      const u = h < 4 ? x : y;
+      const v = h < 4 ? y : x;
+      return ((h & 1) !== 0 ? -u : u) + ((h & 2) !== 0 ? -2.0 * v : 2.0 * v);
+    }
+
+    return function (x, y) {
+      const X = Math.floor(x) & 255;
+      const Y = Math.floor(y) & 255;
+      const xf = x - Math.floor(x);
+      const yf = y - Math.floor(y);
+      const u = fade(xf);
+      const v = fade(yf);
+
+      const aa = perm[perm[X] + Y];
+      const ab = perm[perm[X] + Y + 1];
+      const ba = perm[perm[X + 1] + Y];
+      const bb = perm[perm[X + 1] + Y + 1];
+
+      const x1 = lerp(grad(aa, xf, yf), grad(ba, xf - 1, yf), u);
+      const x2 = lerp(grad(ab, xf, yf - 1), grad(bb, xf - 1, yf - 1), u);
+      return lerp(x1, x2, v) * 0.45 + 0.5;
+    };
+  }
+
+  function renderGlyph(ctx, width, height, seedObj) {
+    const rng = createRng(seedObj.numericSeed);
+
+    const styles = [
+      { bg: '#0a0d14', stroke: '#f8fafc', accent: '#38bdf8', glow: 'rgba(56,189,248,0.28)', name: 'Celestial Navigation Sigil' },
+      { bg: '#120e0b', stroke: '#f59e0b', accent: '#fef3c7', glow: 'rgba(245,158,11,0.25)', name: 'Alchemical / Hazard Inscription' },
+      { bg: '#f5f2eb', stroke: '#18181b', accent: '#dc2626', glow: 'rgba(220,38,38,0.12)', name: 'Monastic Woodblock Seal' },
+      { bg: '#090c10', stroke: '#34d399', accent: '#a7f3d0', glow: 'rgba(52,211,153,0.24)', name: 'Xenolinguistic Telemetry Glyph' }
+    ];
+    const st = styles[Math.floor(rng() * styles.length)];
+
+    ctx.fillStyle = st.bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2;
+    const unit = Math.min(width, height) * 0.31;
+
+    ctx.save();
+    ctx.strokeStyle = st.bg === '#f5f2eb' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, unit, 0, Math.PI * 2);
+    ctx.arc(cx, cy, unit * 0.58, 0, Math.PI * 2);
+    ctx.moveTo(cx - unit * 1.25, cy);
+    ctx.lineTo(cx + unit * 1.25, cy);
+    ctx.moveTo(cx, cy - unit * 1.25);
+    ctx.lineTo(cx, cy + unit * 1.25);
+    ctx.stroke();
+
+    const grammars = [
+      'Monolithic Axis Sigil (Vertical Spine + Modifiers)',
+      'Tri-Locus Compound Ideogram',
+      'Radial Astrolabe / Harmonic Seal',
+      'Asymmetric Calligraphic Ligature'
+    ];
+    const grammar = grammars[Math.floor(rng() * grammars.length)];
+
+    const nodes = [];
+    const rings = [0, 0.36, 0.68, 0.96];
+    const sectors = 8;
+    for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+      if (rings[rIdx] === 0) {
+        nodes.push({ x: cx, y: cy });
+      } else {
+        for (let s = 0; s < sectors; s++) {
+          const ang = (s / sectors) * Math.PI * 2 - Math.PI / 2;
+          nodes.push({
+            x: cx + Math.cos(ang) * unit * rings[rIdx],
+            y: cy + Math.sin(ang) * unit * rings[rIdx]
+          });
+        }
+      }
+    }
+
+    ctx.shadowColor = st.glow;
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = st.stroke;
+    ctx.fillStyle = st.stroke;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const mainStrokeW = 4.5 + rng() * 3.5;
+
+    const frameType = Math.floor(rng() * 4);
+    ctx.lineWidth = mainStrokeW;
+    ctx.beginPath();
+    if (frameType === 0) {
+      ctx.moveTo(cx, cy - unit * 0.96);
+      ctx.lineTo(cx, cy + unit * 0.96);
+    } else if (frameType === 1) {
+      const startA = rng() * Math.PI * 2;
+      ctx.arc(cx, cy, unit * 0.68, startA, startA + Math.PI * (1.1 + rng() * 0.6));
+    } else if (frameType === 2) {
+      ctx.moveTo(cx, cy - unit * 0.96);
+      ctx.lineTo(cx + unit * 0.68, cy);
+      ctx.lineTo(cx, cy + unit * 0.96);
+    } else {
+      ctx.moveTo(cx - unit * 0.68, cy + unit * 0.68);
+      ctx.lineTo(cx + unit * 0.68, cy - unit * 0.68);
+    }
+    ctx.stroke();
+
+    const strokeCount = 5 + Math.floor(rng() * 6);
+    for (let i = 0; i < strokeCount; i++) {
+      const n1 = nodes[Math.floor(rng() * nodes.length)];
+      const n2 = nodes[Math.floor(rng() * nodes.length)];
+      if (n1 === n2) continue;
+
+      ctx.lineWidth = i % 2 === 0 ? mainStrokeW : mainStrokeW * 0.62;
+      ctx.strokeStyle = i === 0 ? st.accent : st.stroke;
+
+      ctx.beginPath();
+      ctx.moveTo(n1.x, n1.y);
+      if (rng() < 0.35) {
+        const midX = (n1.x + n2.x) * 0.5 + (rng() - 0.5) * unit * 0.45;
+        const midY = (n1.y + n2.y) * 0.5 + (rng() - 0.5) * unit * 0.45;
+        ctx.quadraticCurveTo(midX, midY, n2.x, n2.y);
+      } else {
+        ctx.lineTo(n2.x, n2.y);
+      }
+      ctx.stroke();
+    }
+
+    const terminalCount = 3 + Math.floor(rng() * 4);
+    for (let t = 0; t < terminalCount; t++) {
+      const node = nodes[Math.floor(rng() * nodes.length)];
+      const kind = Math.floor(rng() * 4);
+      const r = 8 + rng() * 14;
+      ctx.strokeStyle = t === 0 ? st.accent : st.stroke;
+      ctx.fillStyle = t === 0 ? st.accent : st.stroke;
+      ctx.lineWidth = mainStrokeW * 0.75;
+
+      if (kind === 0) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (kind === 1) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (kind === 2) {
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y - r);
+        ctx.lineTo(node.x + r * 0.86, node.y + r * 0.6);
+        ctx.lineTo(node.x - r * 0.86, node.y + r * 0.6);
+        ctx.closePath();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(node.x - r, node.y - 4);
+        ctx.lineTo(node.x + r, node.y - 4);
+        ctx.moveTo(node.x - r * 0.7, node.y + 4);
+        ctx.lineTo(node.x + r * 0.7, node.y + 4);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+
+    return {
+      archetype: grammar,
+      caption: `${st.name} · ${strokeCount} Topological Vectors`,
+      metrics: {
+        symmetry: 35 + Math.floor(rng() * 48),
+        figGround: 18 + Math.floor(rng() * 14),
+        closure: 58 + Math.floor(rng() * 30),
+        ambiguity: 91 + Math.floor(rng() * 8)
+      },
+      cue: 'Deliberate symmetry-breaking paired with quantized anchors triggers left-hemisphere lexical search ("I know this symbol, what does it mean?").'
+    };
+  }
+
+  function renderMorphogenesis(ctx, width, height, seedObj) {
+    const rng = createRng(seedObj.numericSeed);
+    const noise = createNoise2D(rng);
+
+    const palettes = [
+      { bg: '#060911', c1: [56, 189, 248], c2: [168, 85, 247], name: 'Cherenkov Neural Nebula' },
+      { bg: '#090a0f', c1: [251, 191, 36], c2: [244, 63, 94], name: 'Solar Corona / Synaptic Bloom' },
+      { bg: '#060d0b', c1: [52, 211, 153], c2: [14, 165, 233], name: 'Bioluminescent Mycelial Web' },
+      { bg: '#0c0b10', c1: [248, 250, 252], c2: [148, 163, 184], name: 'Electron Micrograph Topograph' }
+    ];
+    const pal = palettes[Math.floor(rng() * palettes.length)];
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const useAttractor = rng() < 0.55;
+
+    if (useAttractor) {
+      const a = (rng() < 0.5 ? -1 : 1) * (1.35 + rng() * 0.75);
+      const b = (rng() < 0.5 ? -1 : 1) * (1.35 + rng() * 0.75);
+      const c = (rng() < 0.5 ? -1 : 1) * (0.65 + rng() * 1.15);
+      const d = (rng() < 0.5 ? -1 : 1) * (0.65 + rng() * 1.15);
+
+      let x = 0.1;
+      let y = 0.1;
+      const iterations = 115000;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      const samplePts = new Float32Array(iterations * 2);
+
+      for (let i = 0; i < iterations; i++) {
+        const nx = Math.sin(a * y) + c * Math.cos(a * x);
+        const ny = Math.sin(b * x) + d * Math.cos(b * y);
+        x = nx;
+        y = ny;
+        samplePts[i * 2] = x;
+        samplePts[i * 2 + 1] = y;
+        if (i > 100) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+
+      const spanX = Math.max(0.001, maxX - minX);
+      const spanY = Math.max(0.001, maxY - minY);
+      const scale = Math.min((width * 0.8) / spanX, (height * 0.8) / spanY);
+      const offX = (width - spanX * scale) * 0.5 - minX * scale;
+      const offY = (height - spanY * scale) * 0.5 - minY * scale;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = 100; i < iterations; i++) {
+        const px = samplePts[i * 2] * scale + offX;
+        const py = samplePts[i * 2 + 1] * scale + offY;
+        const prevX = samplePts[(i - 1) * 2] * scale + offX;
+        const prevY = samplePts[(i - 1) * 2 + 1] * scale + offY;
+
+        const vel = Math.min(1, Math.hypot(px - prevX, py - prevY) / (width * 0.25));
+        const r = Math.round(pal.c1[0] * (1 - vel) + pal.c2[0] * vel);
+        const g = Math.round(pal.c1[1] * (1 - vel) + pal.c2[1] * vel);
+        const bCol = Math.round(pal.c1[2] * (1 - vel) + pal.c2[2] * vel);
+
+        ctx.fillStyle = `rgba(${r}, ${g}, ${bCol}, 0.16)`;
+        ctx.fillRect(px, py, 1.35, 1.35);
+      }
+      ctx.restore();
+
+      return {
+        archetype: 'Clifford Strange Attractor Manifold',
+        caption: `${pal.name} · 115k Chaotic Orbit Samples`,
+        metrics: {
+          symmetry: 42 + Math.floor(rng() * 45),
+          figGround: 34 + Math.floor(rng() * 24),
+          closure: 71 + Math.floor(rng() * 22),
+          ambiguity: 89 + Math.floor(rng() * 10)
+        },
+        cue: 'Folded phase-space trajectories resemble anatomical organs, smoke veils, or silk ribbons depending on orbital density.'
+      };
+    } else {
+      const filamentCount = 320 + Math.floor(rng() * 180);
+      const steps = 65;
+      const scale = 0.004 + rng() * 0.005;
+      const stepLen = 3.2 + rng() * 2.2;
+      const radialSeed = rng() < 0.5;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let f = 0; f < filamentCount; f++) {
+        let px, py;
+        if (radialSeed) {
+          const ang = rng() * Math.PI * 2;
+          const rad = Math.pow(rng(), 0.7) * Math.min(width, height) * 0.34;
+          px = width * 0.5 + Math.cos(ang) * rad;
+          py = height * 0.5 + Math.sin(ang) * rad;
+        } else {
+          px = width * (0.12 + rng() * 0.76);
+          py = height * (0.12 + rng() * 0.76);
+        }
+
+        const mix = f / filamentCount;
+        const r = Math.round(pal.c1[0] * (1 - mix) + pal.c2[0] * mix);
+        const g = Math.round(pal.c1[1] * (1 - mix) + pal.c2[1] * mix);
+        const bCol = Math.round(pal.c1[2] * (1 - mix) + pal.c2[2] * mix);
+
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${bCol}, 0.22)`;
+        ctx.lineWidth = 0.9 + rng() * 1.6;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+
+        for (let s = 0; s < steps; s++) {
+          const angle = noise(px * scale, py * scale) * Math.PI * 4.0;
+          px += Math.cos(angle) * stepLen;
+          py += Math.sin(angle) * stepLen;
+          ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      return {
+        archetype: radialSeed ? 'Radial Neural / Mycelial Morphogenesis' : 'Topographical Curl-Flow Streamlines',
+        caption: `${pal.name} · ${filamentCount} Organic Filaments`,
+        metrics: {
+          symmetry: 28 + Math.floor(rng() * 35),
+          figGround: 38 + Math.floor(rng() * 22),
+          closure: 66 + Math.floor(rng() * 24),
+          ambiguity: 86 + Math.floor(rng() * 13)
+        },
+        cue: 'Biomorphic branching angles match vascular and root growth laws, evoking cellular micro-anatomy or aerial terrain.'
+      };
+    }
+  }
+
+
+            const ENGINES = [
+                { name: 'Asemic Archetypal Glyph', render: renderGlyph },
+                { name: 'Morphogenesis & Attractor Field', render: renderMorphogenesis }
+            ];
+            const btn = document.getElementById('btn-bg-generate');
+            const icon = document.getElementById('icon-bg-generate');
+            let busy = false;
+
+            function generate() {
+                if (busy) return;
+                busy = true;
+                btn.disabled = true;
+                icon.classList.add('animate-spin');
+                // Yield a frame so the spinner paints before the heavy canvas work
+                setTimeout(() => {
+                    try {
+                        const engine = ENGINES[Math.floor(Math.random() * ENGINES.length)];
+                        const seed = createCryptoSeed();
+                        const rect = middleBackdropStage.getBoundingClientRect();
+                        const k = 1600 / Math.max(rect.width || 1280, rect.height || 720);
+                        const w = Math.max(640, Math.round((rect.width || 1280) * k));
+                        const h = Math.max(480, Math.round((rect.height || 720) * k));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const meta = engine.render(canvas.getContext('2d'), w, h, seed);
+                        let url = canvas.toDataURL('image/webp', 0.8);
+                        if (!url.startsWith('data:image/webp')) url = canvas.toDataURL('image/jpeg', 0.82);
+                        applyMiddleBackgroundImage(url, true);
+                        showToast(`${engine.name} • ${meta.caption} • seed ${seed.hex}`, 'success');
+                    } catch (err) {
+                        console.error('Background generation failed:', err);
+                        showToast('Could not generate a background.', 'error');
+                    } finally {
+                        busy = false;
+                        btn.disabled = false;
+                        icon.classList.remove('animate-spin');
+                    }
+                }, 40);
+            }
+
+            btn.addEventListener('click', generate);
+            return { generate };
         })();
 
             /**
