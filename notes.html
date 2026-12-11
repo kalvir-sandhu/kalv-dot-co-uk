@@ -30,8 +30,8 @@
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
     <!-- Top Navigation & Controls Header -->
-    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
 
             <!-- Left: Brand & Encryption Badge -->
             <div class="flex items-center gap-2.5 min-w-0">
@@ -40,7 +40,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                 </div>
-                <div class="hidden sm:flex flex-col">
+                <div class="hidden md:flex flex-col">
                     <span class="text-sm font-semibold tracking-tight leading-none">VaultPad</span>
                     <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
@@ -51,13 +51,31 @@
 
             <!-- Center: 8 Pagination Dots -->
             <nav aria-label="Page Navigation" class="flex flex-col items-center">
-                <div id="pagination-dots" class="flex items-center gap-1.5 sm:gap-2.5 bg-slate-100/90 dark:bg-slate-800/90 px-3 py-1.5 rounded-full border border-slate-200/70 dark:border-slate-700/70 shadow-inner">
+                <div id="pagination-dots" class="flex items-center gap-1 sm:gap-2 bg-slate-100/90 dark:bg-slate-800/90 px-2.5 sm:px-3 py-1.5 rounded-full border border-slate-200/70 dark:border-slate-700/70 shadow-inner">
                     <!-- 8 Dots rendered dynamically via JS -->
                 </div>
             </nav>
 
-            <!-- Right: Export & Load Buttons -->
+            <!-- Right: Background Image, Archive, Export, Load & Fullscreen Buttons -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Background Image Upload & Remove Controls -->
+                <div class="flex items-center gap-1">
+                    <button id="btn-bg-upload" type="button" title="Upload Background Image (PNG, JPG, WebP, GIF, SVG)"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                        <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span class="hidden lg:inline">Backdrop</span>
+                    </button>
+                    <button id="btn-bg-clear" type="button" title="Remove Background Image" aria-label="Remove Background Image"
+                        class="hidden items-center justify-center p-1.5 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                    <input type="file" id="bg-image-input" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/*" class="hidden" />
+                </div>
+
                 <!-- Archive / Filed Away Vault Drawer Toggle -->
                 <button id="btn-open-vault" type="button" title="Browse Filed Away Titles"
                     class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
@@ -101,170 +119,191 @@
         </div>
     </header>
 
-    <!-- Main Distraction-Free Editor Container (8-Page Workspace View) -->
-    <main id="workspace-8s-view" class="flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Full-Bleed Middle Viewport Wrapper (Supports Uploaded Background Image across Full Middle Section) -->
+    <div id="middle-backdrop-stage" class="flex-1 flex flex-col w-full relative bg-cover bg-center bg-no-repeat transition-all duration-300">
+        <!-- Subtle Readability Tint Overlay (Only active when a background image is applied) -->
+        <div id="middle-backdrop-scrim" class="hidden pointer-events-none absolute inset-0 bg-slate-950/15 dark:bg-slate-950/35 transition-opacity duration-300"></div>
 
-        <!-- Sub-header Toolbar: Page Indicator, Encryption Status & Font Toggle -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
-            <div class="flex items-center gap-3">
-                <h1 id="page-title" class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
-                    Page 1 of 8
-                </h1>
-                <span id="page-has-content-pill" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-                    Encrypted Block
-                </span>
-            </div>
+        <!-- Main Distraction-Free Editor Container (8-Page Workspace View) -->
+        <main id="workspace-8s-view" class="relative z-10 flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
-            <div class="flex items-center gap-3">
-                <!-- Contextual "File Away" Button (Visible when text is selected) -->
-                <button id="btn-file-away-trigger" type="button"
-                    class="hidden items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white shadow-sm animate-fade-in transition-all cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                    </svg>
-                    <span>File Away</span>
-                    <span id="selected-char-badge" class="text-[10px] opacity-85 font-mono"></span>
-                </button>
-
-                <!-- Encryption & Save Status -->
-                <div id="status-indicator" class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    <svg id="status-icon" class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
-                    <span id="status-text">AES-256 Encrypted • Saved locally</span>
+            <!-- Sub-header Toolbar: Page Indicator, Encryption Status, Compact Left & Font Toggle -->
+            <div id="workspace-subtoolbar" class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
+                <div class="flex items-center gap-2.5">
+                    <h1 id="page-title" class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
+                        Page 1 of 8
+                    </h1>
+                    <span id="page-has-content-pill" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50/90 text-indigo-600 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 backdrop-blur-xs">
+                        Encrypted Block
+                    </span>
                 </div>
 
-                <!-- Font Family Toggle (Sans / Monospace) -->
-                <button id="btn-font-toggle" type="button" title="Toggle Sans / Monospace Font"
-                    class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-                    Sans
-                </button>
+                <div class="flex items-center flex-wrap gap-2 sm:gap-2.5">
+                    <!-- Contextual "File Away" Button (Visible when text is selected; moves text out & compacts pages left) -->
+                    <button id="btn-file-away-trigger" type="button"
+                        class="hidden items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white shadow-sm transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                        </svg>
+                        <span>File Away</span>
+                        <span id="selected-char-badge" class="text-[10px] opacity-85 font-mono"></span>
+                    </button>
+
+                    <!-- Manual "Compact Left" Button (Appears if there is any empty page gap before a populated page) -->
+                    <button id="btn-compact-left" type="button" title="Shift all non-empty pages to the left to close empty page gaps"
+                        class="hidden items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-500/30 backdrop-blur-xs transition-colors cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                        </svg>
+                        <span>Compact Left</span>
+                    </button>
+
+                    <!-- Encryption & Save Status -->
+                    <div id="status-indicator" class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <svg id="status-icon" class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                        <span id="status-text">AES-256 Encrypted • Saved locally</span>
+                    </div>
+
+                    <!-- Glass Transparency Toggle (Visible when background image is active) -->
+                    <button id="btn-glass-toggle" type="button" title="Cycle Text Editor Transparency"
+                        class="hidden px-2.5 py-1 text-xs font-medium rounded-md bg-white/70 dark:bg-slate-800/70 backdrop-blur-md text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700/70 hover:bg-white/90 dark:hover:bg-slate-700/90 transition-colors cursor-pointer">
+                        Glass: Clear
+                    </button>
+
+                    <!-- Font Family Toggle (Sans / Monospace) -->
+                    <button id="btn-font-toggle" type="button" title="Toggle Sans / Monospace Font"
+                        class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-200/80 dark:bg-slate-800/80 backdrop-blur-xs text-slate-700 dark:text-slate-200 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                        Sans
+                    </button>
+                </div>
             </div>
-        </div>
 
-        <!-- Writing Surface Card -->
-        <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/90 dark:border-slate-800/90 overflow-visible transition-all focus-within:ring-2 focus-within:ring-indigo-500/30 focus-within:border-indigo-500/50">
-            <!-- Editor & Vertical HMAC Signature Strip Wrapper -->
-            <div id="editor-frame" class="flex-1 flex flex-row items-stretch min-h-[55vh] relative">
-                <textarea
-                    id="editor-textarea"
-                    placeholder="Start typing on this encrypted page... Your text is automatically encrypted with AES-GCM 256-bit before touching local storage."
-                    spellcheck="true"
-                    class="flex-1 w-full min-h-[55vh] p-5 sm:p-8 bg-transparent rounded-tl-2xl resize-none border-0 focus:outline-none text-base sm:text-[17px] leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-sans"
-                ></textarea>
+            <!-- Transparent / Glassmorphic Writing Surface Card -->
+            <div id="writing-surface-card" class="flex-1 flex flex-col bg-white/60 dark:bg-slate-900/55 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800/80 overflow-visible transition-all focus-within:ring-2 focus-within:ring-indigo-500/35 focus-within:border-indigo-500/50">
+                <!-- Editor & Vertical HMAC Rain-Dot Signature Strip Wrapper -->
+                <div id="editor-frame" class="flex-1 flex flex-row items-stretch min-h-[55vh] relative bg-transparent">
+                    <textarea
+                        id="editor-textarea"
+                        placeholder="Start typing on this encrypted page... Your text is automatically encrypted with AES-GCM 256-bit before touching local storage."
+                        spellcheck="true"
+                        class="flex-1 w-full min-h-[55vh] p-5 sm:p-8 bg-transparent rounded-tl-2xl resize-none border-0 focus:outline-none text-base sm:text-[17px] leading-relaxed text-slate-900 dark:text-slate-50 placeholder:text-slate-500/80 dark:placeholder:text-slate-400/70 font-sans"
+                    ></textarea>
 
-                <!-- Vertical HMAC-SHA-256 3-Wave Braided Sound Visualization Strip (~56px wide, full height of text frame) -->
-                <div id="hmac-strip-container"
-                     title="Live HMAC-SHA-256 Signature (3 braided harmonic sound waves)"
-                     class="w-[56px] shrink-0 rounded-tr-2xl border-l border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/50 relative select-none group cursor-crosshair">
-                    <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 3 Vertical Braided Harmonic Sound Waves" class="absolute inset-0 w-full h-full block rounded-tr-2xl"></canvas>
+                    <!-- Vertical HMAC-SHA-256 Downward Waving Rain-Dot Visualization Strip -->
+                    <div id="hmac-strip-container"
+                         title="Live HMAC-SHA-256 Signature (Deterministic downward-waving rain dots)"
+                         class="w-[62px] shrink-0 rounded-tr-2xl border-l border-slate-200/50 dark:border-slate-700/50 bg-transparent relative select-none group cursor-crosshair">
+                        <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 Downward Waving Rain-Dot Visualization" class="absolute inset-0 w-full h-full block rounded-tr-2xl"></canvas>
 
-                    <!-- Hover Tooltip displaying full/truncated HMAC-SHA-256 hex digest -->
-                    <div id="hmac-tooltip"
-                         class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-[64px] top-3 z-30 w-60 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
-                        <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider text-indigo-400 mb-1">
-                            <span>HMAC-SHA-256</span>
-                            <span>3 Waves • 256b</span>
+                        <!-- Hover Tooltip displaying full HMAC-SHA-256 hex digest -->
+                        <div id="hmac-tooltip"
+                             class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-[70px] top-3 z-30 w-60 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
+                            <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider text-indigo-400 mb-1">
+                                <span>HMAC-SHA-256</span>
+                                <span>Rain • 256b</span>
+                            </div>
+                            <div id="hmac-hex-preview" class="break-all text-slate-200 select-all">Computing...</div>
                         </div>
-                        <div id="hmac-hex-preview" class="break-all text-slate-200 select-all">Computing...</div>
+                    </div>
+                </div>
+
+                <!-- Editor Bottom Metadata Bar -->
+                <div id="editor-meta-bar" class="px-5 sm:px-8 py-3 bg-slate-50/45 dark:bg-slate-950/35 border-t border-slate-200/50 dark:border-slate-800/60 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div class="flex items-center gap-4">
+                        <span id="word-count">0 words</span>
+                        <span id="char-count">0 characters</span>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        <div class="hidden sm:flex items-center gap-1.5" title="Truncated HMAC-SHA-256 Signature of current page">
+                            <span>HMAC:</span>
+                            <span id="hmac-short-badge" class="px-1.5 py-0.5 rounded bg-indigo-50/80 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">--------</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span>Key ID:</span>
+                            <span id="key-fingerprint" class="px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">Initializing...</span>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Editor Bottom Metadata Bar -->
-            <div class="px-5 sm:px-8 py-3 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800/80 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <div class="flex items-center gap-4">
-                    <span id="word-count">0 words</span>
-                    <span id="char-count">0 characters</span>
-                </div>
-                <div class="flex items-center gap-3 font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                    <div class="hidden sm:flex items-center gap-1.5" title="Truncated HMAC-SHA-256 Signature of current page">
-                        <span>HMAC:</span>
-                        <span id="hmac-short-badge" class="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">--------</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span>Key ID:</span>
-                        <span id="key-fingerprint" class="px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Initializing...</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Keyboard Hint & Page Stepper (Mobile & Desktop friendly) -->
-        <div class="mt-4 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
-            <button id="btn-prev-page" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                Previous Page
-            </button>
-            <span id="keyboard-shortcut-hint" class="hidden sm:inline">Tip: Use <kbd id="mod-key-1" class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Alt</kbd> + <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">1–8</kbd> or <kbd id="mod-key-2" class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Alt</kbd> + <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800 rounded">←/→</kbd></span>
-            <button id="btn-next-page" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
-                Next Page
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </button>
-        </div>
-    </main>
-
-    <!-- Filed Away Archive View (Hidden until opened) -->
-    <section id="filed-archive-view" class="hidden flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <!-- Top Archive Header with Back Button to the 8s -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
-            <div class="flex items-center gap-3">
-                <button id="btn-back-to-8s" type="button"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all shadow-xs cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <span>Back to 8s</span>
+            <!-- Quick Keyboard Hint & Page Stepper (Mobile & Desktop friendly) -->
+            <div id="workspace-bottom-nav" class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <button id="btn-prev-page" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    Previous Page
                 </button>
-                <div>
-                    <h2 id="archive-view-heading" class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
-                        Filed Away Titles
-                    </h2>
-                    <p id="archive-view-subheading" class="text-xs text-slate-500 dark:text-slate-400">
-                        All clipped blocks are encrypted with AES-256-GCM
-                    </p>
-                </div>
+                <span id="keyboard-shortcut-hint" class="hidden sm:inline">Tip: Use <kbd id="mod-key-1" class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800/80 rounded">Alt</kbd> + <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800/80 rounded">1–8</kbd> or <kbd id="mod-key-2" class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800/80 rounded">Alt</kbd> + <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-200/70 dark:bg-slate-800/80 rounded">←/→</kbd></span>
+                <button id="btn-next-page" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
+                    Next Page
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
             </div>
+        </main>
 
-            <!-- Secondary Back to All Titles button when inspecting a single title -->
-            <button id="btn-back-to-titles-list" type="button"
-                class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-                <span>All Titles</span>
-            </button>
-        </div>
+        <!-- Filed Away Archive View (Hidden until opened) -->
+        <section id="filed-archive-view" class="hidden relative z-10 flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+            <!-- Top Archive Header with Back Button to the 8s -->
+            <div id="archive-subtoolbar" class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200/70 dark:border-slate-800/70">
+                <div class="flex items-center gap-3">
+                    <button id="btn-back-to-8s" type="button"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-700/90 transition-all shadow-xs cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        <span>Back to 8s</span>
+                    </button>
+                    <div>
+                        <h2 id="archive-view-heading" class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
+                            Filed Away Titles
+                        </h2>
+                        <p id="archive-view-subheading" class="text-xs text-slate-600 dark:text-slate-300">
+                            All clipped blocks are encrypted with AES-256-GCM
+                        </p>
+                    </div>
+                </div>
 
-        <!-- Master Titles List & Regex Search Widget -->
-        <div id="archive-titles-panel" class="flex-1 flex flex-col gap-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800/90 shadow-xs">
-                <label for="archive-search-input" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
-                    Search Titles (supports simple regex, e.g. <code class="font-mono text-indigo-600 dark:text-indigo-400">^work|idea</code>)
-                </label>
-                <div class="relative">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                <!-- Secondary Back to All Titles button when inspecting a single title -->
+                <button id="btn-back-to-titles-list" type="button"
+                    class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-indigo-600 dark:text-indigo-300 bg-indigo-50/85 dark:bg-indigo-950/75 backdrop-blur-md border border-indigo-200/70 dark:border-indigo-800/70 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                     </svg>
-                    <input id="archive-search-input" type="text" placeholder="Filter titles by text or regex..."
-                        class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500" />
+                    <span>All Titles</span>
+                </button>
+            </div>
+
+            <!-- Master Titles List & Regex Search Widget -->
+            <div id="archive-titles-panel" class="flex-1 flex flex-col gap-4">
+                <div class="bg-white/75 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800/80 shadow-xs">
+                    <label for="archive-search-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-2">
+                        Search Titles (supports simple regex, e.g. <code class="font-mono text-indigo-600 dark:text-indigo-400">^work|idea</code>)
+                    </label>
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input id="archive-search-input" type="text" placeholder="Filter titles by text or regex..."
+                            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-white/80 dark:bg-slate-950/75 border border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500" />
+                    </div>
+                </div>
+
+                <div id="archive-titles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Populated dynamically -->
                 </div>
             </div>
 
-            <div id="archive-titles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Populated dynamically -->
+            <!-- Detail View for a Selected Title's Filed Away Snippets -->
+            <div id="archive-entries-panel" class="hidden flex-1 flex flex-col gap-3">
+                <div id="archive-entries-list" class="flex flex-col gap-3">
+                    <!-- Populated dynamically -->
+                </div>
             </div>
-        </div>
+        </section>
+    </div>
 
-        <!-- Detail View for a Selected Title's Filed Away Snippets -->
-        <div id="archive-entries-panel" class="hidden flex-1 flex flex-col gap-3">
-            <div id="archive-entries-list" class="flex flex-col gap-3">
-                <!-- Populated dynamically -->
-            </div>
-        </div>
-    </section>
-
-    <!-- File Away Modal Dialog (Title Input, Last 5 Recent Titles & Live Regex Matching) -->
+    <!-- File Away Modal Dialog (Moves selected text out of page, compacts pages left, saves encrypted under title) -->
     <div id="file-away-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
         <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -274,7 +313,10 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
                         </svg>
                     </span>
-                    <h3 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">File Away Selection</h3>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">Move &amp; File Away Selection</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Moves text from Page <span id="modal-source-page-num">1</span> &amp; shifts right pages left if emptied</p>
+                    </div>
                 </div>
                 <button id="btn-close-file-modal" type="button" aria-label="Close modal"
                     class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
@@ -323,7 +365,7 @@
             </div>
 
             <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                <span class="text-[11px] text-slate-400 dark:text-slate-500">Press <kbd class="px-1.5 py-0.5 font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Enter</kbd> to file away</span>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">Press <kbd class="px-1.5 py-0.5 font-mono bg-slate-200/70 dark:bg-slate-800 rounded">Enter</kbd> to move &amp; file</span>
                 <div class="flex items-center gap-2">
                     <button id="btn-cancel-file-away" type="button"
                         class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer">
@@ -331,7 +373,7 @@
                     </button>
                     <button id="btn-confirm-file-away" type="button"
                         class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 shadow-xs transition-colors cursor-pointer">
-                        File Away
+                        Move &amp; File Away
                     </button>
                 </div>
             </div>
@@ -339,7 +381,7 @@
     </div>
 
     <!-- Footer Copyright Notice -->
-    <footer class="mt-auto py-6 border-t border-slate-200/70 dark:border-slate-800/70 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+    <footer class="mt-auto py-6 border-t border-slate-200/70 dark:border-slate-800/70 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
         <div class="max-w-4xl mx-auto px-4">
             <p>
                 &copy; 2026 <a href="https://kalv.co.uk" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors">Kalvir Sandhu</a>. All client-side data encrypted locally.
@@ -361,68 +403,52 @@
             const STORAGE_FILED_VAULT = 'vaultpad_encrypted_filed_vault_v1';
             const STORAGE_ACTIVE_PAGE = 'vaultpad_active_page_v1';
             const STORAGE_FONT_PREF = 'vaultpad_font_pref_v1';
+            const STORAGE_BG_IMAGE = 'vaultpad_middle_bg_image_v1';
+            const STORAGE_GLASS_MODE = 'vaultpad_glass_mode_v1';
 
             /**
-             * 3-Wave Criss-Crossing Harmonic Synthesis Constants (256-Bit HMAC-SHA-256)
+             * Downward Waving Rain-Dot HMAC-SHA-256 Visualization Constants
+             * Each of the 32 HMAC bytes drives deterministic raindrop columns, speeds,
+             * droplet radii, phase offsets, and sinusoidal horizontal wind sway.
              */
-            const WAVE_CHANNELS = [
+            const RAIN_COLUMN_COUNT = 8;
+            const RAIN_DROPS_PER_COLUMN = 4; // 8 columns * 4 drops = 32 raindrops (1 per HMAC byte)
+            const RAIN_MORPH_DURATION_MS = 380;
+
+            const PAGE_RAIN_PROFILES = [
+                { colIndex: 0, speedScale: 0.92, swayFreq: 1.55, swayAmp: 1.00, dir:  1 },
+                { colIndex: 1, speedScale: 1.05, swayFreq: 1.85, swayAmp: 1.15, dir: -1 },
+                { colIndex: 2, speedScale: 1.16, swayFreq: 2.10, swayAmp: 0.95, dir:  1 },
+                { colIndex: 3, speedScale: 0.98, swayFreq: 1.65, swayAmp: 1.25, dir: -1 },
+                { colIndex: 4, speedScale: 1.22, swayFreq: 2.30, swayAmp: 1.05, dir:  1 },
+                { colIndex: 5, speedScale: 1.10, swayFreq: 1.95, swayAmp: 1.20, dir: -1 },
+                { colIndex: 6, speedScale: 0.88, swayFreq: 1.45, swayAmp: 1.10, dir:  1 },
+                { colIndex: 7, speedScale: 1.14, swayFreq: 2.05, swayAmp: 1.00, dir: -1 }
+            ];
+
+            /**
+             * Glass Transparency Presets for the Text Editor Panel
+             */
+            const GLASS_MODES = [
                 {
-                    index: 0,
-                    xRatio: 0.42,
-                    byteStart: 0,
-                    byteEnd: 11,
-                    driftDir: 1.0,
-                    driftSpeed: 1.15,
-                    spatialBase: 2.2,
-                    strokeAlphaLight: 0.84,
-                    strokeAlphaDark: 0.86,
-                    fillAlphaLight: 0.08,
-                    fillAlphaDark: 0.11,
-                    lineWidth: 1.5
+                    id: 'clear',
+                    label: 'Glass: Clear',
+                    cardClasses: ['bg-white/30', 'dark:bg-slate-900/30', 'backdrop-blur-md'],
+                    metaClasses: ['bg-white/20', 'dark:bg-slate-950/25']
                 },
                 {
-                    index: 1,
-                    xRatio: 0.50,
-                    byteStart: 11,
-                    byteEnd: 22,
-                    driftDir: -1.18,
-                    driftSpeed: 1.45,
-                    spatialBase: 3.1,
-                    strokeAlphaLight: 0.96,
-                    strokeAlphaDark: 0.98,
-                    fillAlphaLight: 0.12,
-                    fillAlphaDark: 0.16,
-                    lineWidth: 1.85
+                    id: 'ultra',
+                    label: 'Glass: Ultra',
+                    cardClasses: ['bg-white/15', 'dark:bg-slate-900/15', 'backdrop-blur-xs'],
+                    metaClasses: ['bg-white/10', 'dark:bg-slate-950/15']
                 },
                 {
-                    index: 2,
-                    xRatio: 0.58,
-                    byteStart: 22,
-                    byteEnd: 32,
-                    driftDir: 1.35,
-                    driftSpeed: 1.75,
-                    spatialBase: 4.3,
-                    strokeAlphaLight: 0.82,
-                    strokeAlphaDark: 0.85,
-                    fillAlphaLight: 0.08,
-                    fillAlphaDark: 0.11,
-                    lineWidth: 1.45
+                    id: 'frosted',
+                    label: 'Glass: Frosted',
+                    cardClasses: ['bg-white/60', 'dark:bg-slate-900/60', 'backdrop-blur-lg'],
+                    metaClasses: ['bg-slate-50/45', 'dark:bg-slate-950/45']
                 }
             ];
-
-            const PAGE_HARMONIC_PROFILES = [
-                { colIndex: 0, tempoScale: 0.92, macroCycles: 1.65, harmonicBias: [1.3, 1.0, 0.75, 0.55, 0.4],  polarity:  1 },
-                { colIndex: 1, tempoScale: 1.06, macroCycles: 1.95, harmonicBias: [0.9, 1.3, 1.0, 0.65, 0.45],  polarity: -1 },
-                { colIndex: 2, tempoScale: 1.18, macroCycles: 2.25, harmonicBias: [0.75, 1.1, 1.35, 0.85, 0.55], polarity:  1 },
-                { colIndex: 3, tempoScale: 1.00, macroCycles: 1.75, harmonicBias: [1.15, 0.85, 1.2, 1.25, 0.65], polarity: -1 },
-                { colIndex: 4, tempoScale: 1.28, macroCycles: 2.45, harmonicBias: [0.7, 1.2, 0.9, 1.3, 0.95],   polarity:  1 },
-                { colIndex: 5, tempoScale: 1.42, macroCycles: 2.75, harmonicBias: [0.6, 0.95, 1.25, 1.15, 1.3],  polarity: -1 },
-                { colIndex: 6, tempoScale: 0.86, macroCycles: 1.55, harmonicBias: [1.25, 1.15, 0.85, 0.75, 0.6], polarity:  1 },
-                { colIndex: 7, tempoScale: 1.14, macroCycles: 2.10, harmonicBias: [0.85, 1.25, 1.1, 0.9, 0.8],   polarity: -1 }
-            ];
-
-            const MORPH_DURATION_MS = 320;
-            const PRIME_HARMONICS = [2, 3, 5, 7, 11];
 
             /**
              * Platform Detection (Mac uses Cmd/Meta, Windows/Linux uses Alt)
@@ -439,11 +465,15 @@
             let prevHmacBytes = new Uint8Array(32);    // Previous 256-bit HMAC digest for smooth morphing
             let currentHmacBytes = new Uint8Array(32); // Latest 256-bit (32-byte) HMAC digest
             let hmacMorphStartTime = 0;    // Morph transition timestamp
-            let waveRafId = null;          // Continuous 60fps animation frame ID
+            let rainRafId = null;          // Continuous 60fps animation frame ID
             let currentPage = 1;           // 1 through 8
             let saveTimeout = null;        // Debounce timer for auto-encryption
             let isMono = false;            // Font toggle state
+            let currentBgImageDataUrl = null; // Uploaded middle background image data URL
+            let glassModeIndex = 0;        // Index into GLASS_MODES
             let pendingSelectionText = ''; // Currently selected text ready to file away
+            let pendingSelectionStart = 0; // Start offset in textarea of text to move out
+            let pendingSelectionEnd = 0;   // End offset in textarea of text to move out
             let filedVaultData = {         // Decrypted in-memory structure for filed items (persisted encrypted)
                 recentTitles: [],          // Last 5 used title strings (most recent first)
                 titles: {}                 // { [titleName]: [{ id, text, savedAt, sourcePage }] }
@@ -453,11 +483,15 @@
             /**
              * DOM Element References
              */
+            const middleBackdropStage = document.getElementById('middle-backdrop-stage');
+            const middleBackdropScrim = document.getElementById('middle-backdrop-scrim');
             const workspace8sView = document.getElementById('workspace-8s-view');
             const filedArchiveView = document.getElementById('filed-archive-view');
             const dotsContainer = document.getElementById('pagination-dots');
             const pageTitleEl = document.getElementById('page-title');
             const pageContentPill = document.getElementById('page-has-content-pill');
+            const writingSurfaceCard = document.getElementById('writing-surface-card');
+            const editorMetaBar = document.getElementById('editor-meta-bar');
             const editorFrameEl = document.getElementById('editor-frame');
             const textareaEl = document.getElementById('editor-textarea');
             const hmacStripContainer = document.getElementById('hmac-strip-container');
@@ -478,7 +512,14 @@
             const iconFullscreenExit = document.getElementById('icon-fullscreen-exit');
             const fileInput = document.getElementById('file-input');
             const btnFontToggle = document.getElementById('btn-font-toggle');
+            const btnGlassToggle = document.getElementById('btn-glass-toggle');
+            const btnCompactLeft = document.getElementById('btn-compact-left');
             const toastContainer = document.getElementById('toast-container');
+
+            // Background Upload DOM Elements
+            const btnBgUpload = document.getElementById('btn-bg-upload');
+            const btnBgClear = document.getElementById('btn-bg-clear');
+            const bgImageInput = document.getElementById('bg-image-input');
 
             // File Away & Archive DOM Elements
             const btnFileAwayTrigger = document.getElementById('btn-file-away-trigger');
@@ -497,6 +538,7 @@
 
             // File Away Modal DOM Elements
             const fileAwayModal = document.getElementById('file-away-modal');
+            const modalSourcePageNum = document.getElementById('modal-source-page-num');
             const btnCloseFileModal = document.getElementById('btn-close-file-modal');
             const btnCancelFileAway = document.getElementById('btn-cancel-file-away');
             const btnConfirmFileAway = document.getElementById('btn-confirm-file-away');
@@ -571,6 +613,129 @@
             }
 
             /**
+             * Middle Section Background Image & Transparent Glass Editor Controls
+             */
+            function applyGlassSurfaceClasses() {
+                if (!writingSurfaceCard || !editorMetaBar) return;
+                const allCardClasses = [
+                    'bg-white', 'dark:bg-slate-900',
+                    'bg-white/60', 'dark:bg-slate-900/55',
+                    'bg-white/30', 'dark:bg-slate-900/30',
+                    'bg-white/15', 'dark:bg-slate-900/15',
+                    'backdrop-blur-xs', 'backdrop-blur-md', 'backdrop-blur-lg'
+                ];
+                const allMetaClasses = [
+                    'bg-slate-50/80', 'dark:bg-slate-950/40',
+                    'bg-slate-50/45', 'dark:bg-slate-950/35', 'dark:bg-slate-950/45',
+                    'bg-white/20', 'dark:bg-slate-950/25',
+                    'bg-white/10', 'dark:bg-slate-950/15'
+                ];
+
+                writingSurfaceCard.classList.remove(...allCardClasses);
+                editorMetaBar.classList.remove(...allMetaClasses);
+
+                if (currentBgImageDataUrl) {
+                    const mode = GLASS_MODES[glassModeIndex % GLASS_MODES.length];
+                    writingSurfaceCard.classList.add(...mode.cardClasses);
+                    editorMetaBar.classList.add(...mode.metaClasses);
+                    if (btnGlassToggle) {
+                        btnGlassToggle.textContent = mode.label;
+                        btnGlassToggle.classList.remove('hidden');
+                    }
+                } else {
+                    // Clean translucent panel even without a custom image, preserving transparency
+                    writingSurfaceCard.classList.add('bg-white/75', 'dark:bg-slate-900/70', 'backdrop-blur-md');
+                    editorMetaBar.classList.add('bg-slate-50/45', 'dark:bg-slate-950/35');
+                    if (btnGlassToggle) {
+                        btnGlassToggle.classList.add('hidden');
+                    }
+                }
+            }
+
+            function applyMiddleBackgroundImage(dataUrl, persist = true) {
+                currentBgImageDataUrl = dataUrl || null;
+                if (middleBackdropStage) {
+                    if (currentBgImageDataUrl) {
+                        middleBackdropStage.style.backgroundImage = `url("${currentBgImageDataUrl}")`;
+                        if (middleBackdropScrim) middleBackdropScrim.classList.remove('hidden');
+                        if (btnBgClear) {
+                            btnBgClear.classList.remove('hidden');
+                            btnBgClear.classList.add('inline-flex');
+                        }
+                    } else {
+                        middleBackdropStage.style.backgroundImage = '';
+                        if (middleBackdropScrim) middleBackdropScrim.classList.add('hidden');
+                        if (btnBgClear) {
+                            btnBgClear.classList.add('hidden');
+                            btnBgClear.classList.remove('inline-flex');
+                        }
+                    }
+                }
+
+                applyGlassSurfaceClasses();
+
+                if (persist) {
+                    try {
+                        if (currentBgImageDataUrl) {
+                            localStorage.setItem(STORAGE_BG_IMAGE, currentBgImageDataUrl);
+                        } else {
+                            localStorage.removeItem(STORAGE_BG_IMAGE);
+                        }
+                    } catch (err) {
+                        console.warn('Could not persist background image in localStorage (size limit):', err);
+                        showToast('Background applied for session (image too large for localStorage persistence).', 'info');
+                    }
+                }
+            }
+
+            function handleBackgroundImageUpload(file) {
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    showToast('Please select a valid image file (PNG, JPG, WebP, GIF, SVG).', 'error');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const rawDataUrl = event.target.result;
+                    // For large raster images (>2.2MB), optimize via offscreen canvas so localStorage persists reliably
+                    if (file.size > 2.2 * 1024 * 1024 && file.type !== 'image/svg+xml' && file.type !== 'image/gif') {
+                        const img = new Image();
+                        img.onload = function () {
+                            const maxDim = 1920;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                const scale = maxDim / Math.max(w, h);
+                                w = Math.round(w * scale);
+                                h = Math.round(h * scale);
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            const optimizedUrl = canvas.toDataURL('image/webp', 0.86);
+                            applyMiddleBackgroundImage(optimizedUrl, true);
+                            showToast('Background image applied to middle workspace.', 'success');
+                        };
+                        img.onerror = function () {
+                            applyMiddleBackgroundImage(rawDataUrl, true);
+                            showToast('Background image applied.', 'success');
+                        };
+                        img.src = rawDataUrl;
+                    } else {
+                        applyMiddleBackgroundImage(rawDataUrl, true);
+                        showToast('Background image applied to middle workspace.', 'success');
+                    }
+                };
+                reader.onerror = function () {
+                    showToast('Failed to read the selected image.', 'error');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            /**
              * Derive deterministic HMAC-SHA-256 signing key from the private AES-GCM key
              */
             async function deriveHmacKeyFromJwk(jwk) {
@@ -585,145 +750,100 @@
             }
 
             /**
-             * Compute HMAC-SHA-256 of the full text and trigger smooth morphing of the 3 vertical sound waves
+             * Compute HMAC-SHA-256 of the full text (combined with page index domain tag)
+             * and trigger smooth morphing of the downward-waving rain dots.
              */
             async function updateHmacVisualization(text) {
                 if (!hmacCryptoKey) return;
                 try {
                     const encoder = new TextEncoder();
-                    const data = encoder.encode(text || '');
+                    const domainTag = `page:${currentPage}:`;
+                    const data = encoder.encode(domainTag + (text || ''));
                     const signatureBuffer = await window.crypto.subtle.sign('HMAC', hmacCryptoKey, data);
+
+                    // Also compute pure text HMAC for the hex badge/tooltip
+                    const pureTextBuffer = await window.crypto.subtle.sign('HMAC', hmacCryptoKey, encoder.encode(text || ''));
+                    const pureBytes = new Uint8Array(pureTextBuffer);
 
                     prevHmacBytes = new Uint8Array(currentHmacBytes);
                     currentHmacBytes = new Uint8Array(signatureBuffer);
                     hmacMorphStartTime = performance.now();
 
-                    const hex = bytesToHex(currentHmacBytes);
+                    const hex = bytesToHex(pureBytes);
                     if (hmacHexPreviewEl) hmacHexPreviewEl.textContent = hex;
                     if (hmacShortBadgeEl) hmacShortBadgeEl.textContent = hex.slice(0, 8) + '…' + hex.slice(-4);
 
-                    drawHmacBrailleMatrix(hmacMorphStartTime);
+                    drawHmacRainMatrix(hmacMorphStartTime);
                 } catch (err) {
                     console.error('HMAC computation failed:', err);
                 }
             }
 
             /**
-             * Deterministic bit-rotated byte accessor per page so each page extracts
-             * a distinct harmonic silhouette from its 256-bit HMAC digest.
+             * Deterministic bit-rotated byte accessor per page so every page and text state
+             * drives unique raindrop speeds, phases, droplet sizes, and wave sway.
              */
             function getRotatedHmacByte(bytes, byteIndex, colIndex) {
-                const idx = ((byteIndex + colIndex * 5) % 32 + 32) % 32;
+                const idx = ((byteIndex + colIndex * 3) % 32 + 32) % 32;
                 const raw = bytes[idx] || 0;
-                const rot = (colIndex * 3 + (byteIndex % 5)) & 7;
+                const rot = (colIndex * 5 + (byteIndex % 7)) & 7;
                 return ((raw << rot) | (raw >>> (8 - rot))) & 0xff;
             }
 
             /**
-             * Compute the shared Macro Standing Envelope (bytes 0..7) that sways the 3-wave braid
+             * Compute deterministic downward-waving raindrop parameters from an HMAC byte
              */
-            function evaluateMacroBraidEnvelope(t, bytes, profile, timeSec) {
-                const colIdx = profile.colIndex;
-                const b0 = getRotatedHmacByte(bytes, 0, colIdx) / 255;
-                const b1 = getRotatedHmacByte(bytes, 1, colIdx) / 255;
-                const b2 = getRotatedHmacByte(bytes, 2, colIdx) / 255;
-                const b3 = getRotatedHmacByte(bytes, 3, colIdx) / 255;
-                const b4 = getRotatedHmacByte(bytes, 4, colIdx) / 255;
-                const b5 = getRotatedHmacByte(bytes, 5, colIdx) / 255;
-                const b6 = getRotatedHmacByte(bytes, 6, colIdx) / 255;
-                const b7 = getRotatedHmacByte(bytes, 7, colIdx) / 255;
+            function evaluateRaindropState(bytes, byteIndex, colIdx, dropSlot, profile, timeSec, width, usableH, padY) {
+                const bPrimary = getRotatedHmacByte(bytes, byteIndex, colIdx);
+                const bSecondary = getRotatedHmacByte(bytes, (byteIndex + 11) % 32, colIdx);
+                const bTertiary = getRotatedHmacByte(bytes, (byteIndex + 23) % 32, colIdx);
 
-                const phase1 = b0 * Math.PI * 2 + timeSec * profile.tempoScale * 0.65 * profile.polarity;
-                const phase2 = b2 * Math.PI * 2 - timeSec * profile.tempoScale * 0.45 * profile.polarity;
-                const phase3 = b4 * Math.PI * 2 + timeSec * profile.tempoScale * 0.90;
+                const normA = bPrimary / 255;
+                const normB = bSecondary / 255;
+                const normC = bTertiary / 255;
 
-                const amp1 = 0.28 + 0.42 * b1;
-                const amp2 = 0.18 + 0.32 * b3;
-                const amp3 = 0.10 + 0.22 * ((b5 + b6 + b7) / 3);
+                // Downward falling velocity (cycles per second) unique per byte
+                const fallSpeed = (0.14 + normA * 0.28) * profile.speedScale;
 
-                const sway =
-                    amp1 * Math.sin(profile.macroCycles * Math.PI * t + phase1) +
-                    amp2 * Math.cos((profile.macroCycles * 1.85 + 0.5) * Math.PI * t + phase2) +
-                    amp3 * Math.sin((2.6 + b6 * 1.4) * Math.PI * t + phase3);
+                // Initial vertical phase offset so drops are evenly staggered yet HMAC-shifted
+                const basePhase = (dropSlot / RAIN_DROPS_PER_COLUMN) + normB * 0.31;
 
-                return Math.tanh(sway * 1.15);
+                // Continuous downward motion wrapped cleanly in [0, 1)
+                const progressY = (((basePhase + timeSec * fallSpeed) % 1) + 1) % 1;
+                const y = padY + progressY * usableH;
+
+                // Smooth fade-in at top and fade-out at bottom of column
+                const edgeFade = Math.sin(Math.PI * progressY);
+
+                // Horizontal column lane + downward sinusoidal wind wave (waving downwards like rain)
+                const colFraction = (colIdx + 0.5) / RAIN_COLUMN_COUNT;
+                const baseColX = 6 + colFraction * (width - 12);
+
+                const waveCycles = profile.swayFreq + normC * 1.15;
+                const wavePhase = normB * Math.PI * 2 + timeSec * 1.15 * profile.dir;
+                const swayRadius = (1.6 + normA * 2.8) * profile.swayAmp;
+                const waveOffsetX = Math.sin(progressY * Math.PI * 2 * waveCycles + wavePhase) * swayRadius;
+
+                const x = Math.max(3.5, Math.min(width - 3.5, baseColX + waveOffsetX));
+
+                // Droplet radius (1.25px to 2.95px) driven by HMAC entropy
+                const radius = 1.25 + normC * 1.7;
+
+                // Opacity & active bit brightness
+                const bitActive = ((bPrimary >> (dropSlot * 2)) & 1) === 1;
+                const alpha = (bitActive ? 0.92 : 0.55) * Math.pow(edgeFade, 0.55);
+
+                return { x, y, radius, alpha, progressY, waveCycles, wavePhase, swayRadius, baseColX, bitActive };
             }
 
             /**
-             * Synthesize deterministic criss-crossing harmonic displacement in [-1, 1] at normalized vertical
-             * position t in [0, 1] for one of the 3 vertical sound waves.
+             * Render the 256-bit HMAC-SHA-256 signature as deterministic animating dots
+             * waving downwards like gentle rain inside the vertical signature strip.
              */
-            function evaluateWaveHarmonicSample(t, bytes, channel, profile, timeSec) {
-                const colIdx = profile.colIndex;
-                const sliceLen = channel.byteEnd - channel.byteStart;
-                if (sliceLen <= 0) return 0;
-
-                const edgeTaper = Math.pow(Math.sin(Math.PI * t), 0.72);
-                const macroSway = evaluateMacroBraidEnvelope(t, bytes, profile, timeSec);
-
-                let harmonicSum = 0;
-                let weightSum = 0;
-
-                for (let h = 0; h < PRIME_HARMONICS.length; h++) {
-                    const primeK = PRIME_HARMONICS[h];
-                    const midByteIdx = 8 + ((h * 3 + channel.index * 5) % 16);
-                    const sliceByteIdx = channel.byteStart + ((h * 2 + 1) % sliceLen);
-
-                    const bAmp = getRotatedHmacByte(bytes, midByteIdx, colIdx);
-                    const bPhase = getRotatedHmacByte(bytes, sliceByteIdx, colIdx);
-
-                    const normAmp = (0.28 + 0.72 * (bAmp / 255)) * profile.harmonicBias[h];
-                    const basePhase = (bPhase / 255) * Math.PI * 2;
-
-                    const temporalDrift =
-                        timeSec *
-                        profile.tempoScale *
-                        channel.driftSpeed *
-                        channel.driftDir *
-                        (0.75 + h * 0.24);
-
-                    const spatialFreq = (primeK * 0.85 + channel.spatialBase * 0.45) * Math.PI;
-                    const weight = 1 / (1 + h * 0.30);
-
-                    harmonicSum += weight * normAmp * Math.sin(spatialFreq * t + basePhase + temporalDrift);
-                    weightSum += weight;
-                }
-
-                const partials = weightSum > 0 ? (harmonicSum / weightSum) : 0;
-
-                const hiByteA = getRotatedHmacByte(bytes, 24 + ((channel.index * 3) % 8), colIdx);
-                const hiByteB = getRotatedHmacByte(bytes, 24 + ((channel.index * 3 + 4) % 8), colIdx);
-                const rippleFreq = (13 + (hiByteA % 9) + channel.index * 2) * Math.PI;
-                const ripplePhase = (hiByteB / 255) * Math.PI * 2 - timeSec * profile.tempoScale * 2.3 * channel.driftDir;
-                const microRipple = ((hiByteA / 255) * 0.16) * Math.sin(rippleFreq * t + ripplePhase);
-
-                const scaledPos = t * (sliceLen - 1);
-                const idx0 = Math.min(sliceLen - 1, Math.floor(scaledPos));
-                const idx1 = Math.min(sliceLen - 1, idx0 + 1);
-                const frac = scaledPos - idx0;
-                const smoothFrac = frac * frac * (3 - 2 * frac);
-
-                const v0 = (getRotatedHmacByte(bytes, channel.byteStart + idx0, colIdx) / 127.5) - 1.0;
-                const v1 = (getRotatedHmacByte(bytes, channel.byteStart + idx1, colIdx) / 127.5) - 1.0;
-                const byteContour = (v0 + (v1 - v0) * smoothFrac) * 0.26;
-
-                const combined =
-                    0.34 * macroSway +
-                    0.56 * partials +
-                    0.22 * byteContour +
-                    microRipple;
-
-                return Math.tanh(combined * 1.65) * edgeTaper;
-            }
-
-            /**
-             * Render the 256-bit HMAC signature as 3 criss-crossing vertical harmonic sound waves
-             * with glowing nodal intersection sparks in the vertical signature column
-             */
-            function drawHmacBrailleMatrix(nowMs = performance.now()) {
+            function drawHmacRainMatrix(nowMs = performance.now()) {
                 if (!hmacCanvas) return;
                 const containerEl = hmacStripContainer || editorFrameEl || hmacCanvas.parentElement;
-                const width = Math.max(50, Math.round((containerEl && containerEl.clientWidth) || 56));
+                const width = Math.max(54, Math.round((containerEl && containerEl.clientWidth) || 62));
                 const height = Math.max(200, Math.round((containerEl && containerEl.clientHeight) || 400));
                 const dpr = window.devicePixelRatio || 1;
 
@@ -739,152 +859,105 @@
                 ctx.clearRect(0, 0, width, height);
 
                 const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const profile = PAGE_HARMONIC_PROFILES[(currentPage - 1) % PAGE_HARMONIC_PROFILES.length];
+                const profile = PAGE_RAIN_PROFILES[(currentPage - 1) % PAGE_RAIN_PROFILES.length];
 
-                const padY = 14;
+                const padY = 12;
                 const usableH = Math.max(180, height - padY * 2);
-                const maxWaveAmplitude = Math.max(11, width * 0.36);
 
-                const wavePalette = [
-                    isDark ? '129, 140, 248' : '79, 70, 229',  // indigo-400 / indigo-600
-                    isDark ? '99, 102, 241'  : '67, 56, 202',  // indigo-500 / indigo-700
-                    isDark ? '167, 139, 250' : '124, 58, 237'  // violet-400 / violet-600
-                ];
-                const rgbCore = wavePalette[1];
+                // Subtle vertical rain lane mist guides (very faint dots/hairlines)
+                const guideColor = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(100, 116, 139, 0.09)';
+                for (let c = 0; c < RAIN_COLUMN_COUNT; c++) {
+                    const colX = 6 + ((c + 0.5) / RAIN_COLUMN_COUNT) * (width - 12);
+                    ctx.beginPath();
+                    ctx.moveTo(colX, padY);
+                    ctx.lineTo(colX, padY + usableH);
+                    ctx.strokeStyle = guideColor;
+                    ctx.lineWidth = 0.6;
+                    ctx.stroke();
+                }
 
-                const spineColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)';
-                const laneGuideColor = isDark ? 'rgba(148, 163, 184, 0.07)' : 'rgba(100, 116, 139, 0.07)';
-                const tickColor = isDark ? 'rgba(99, 102, 241, 0.26)' : 'rgba(99, 102, 241, 0.22)';
+                // Palette for rain droplets (Indigo / Sky / Violet cryptographic luminescence)
+                const dropColors = isDark
+                    ? ['129, 140, 248', '96, 165, 250', '167, 139, 250']
+                    : ['79, 70, 229', '37, 99, 235', '109, 40, 217'];
 
-                // Central 0-phase spine + wave rest-axis guides
-                const spineX = width * 0.5;
-                ctx.beginPath();
-                ctx.moveTo(spineX, padY);
-                ctx.lineTo(spineX, padY + usableH);
-                ctx.strokeStyle = spineColor;
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                WAVE_CHANNELS.forEach((channel) => {
-                    const axisX = width * channel.xRatio;
-                    if (channel.index !== 1) {
-                        ctx.beginPath();
-                        ctx.moveTo(axisX, padY);
-                        ctx.lineTo(axisX, padY + usableH);
-                        ctx.strokeStyle = laneGuideColor;
-                        ctx.lineWidth = 0.75;
-                        ctx.stroke();
-                    }
-                    [0, 0.5, 1].forEach((nodeT) => {
-                        const nodeY = padY + nodeT * usableH;
-                        ctx.beginPath();
-                        ctx.arc(axisX, nodeY, 1.25, 0, Math.PI * 2);
-                        ctx.fillStyle = tickColor;
-                        ctx.fill();
-                    });
-                });
-
-                const elapsedMorph = hmacMorphStartTime > 0 ? (nowMs - hmacMorphStartTime) : MORPH_DURATION_MS;
-                const rawMorph = Math.max(0, Math.min(1, elapsedMorph / MORPH_DURATION_MS));
+                const elapsedMorph = hmacMorphStartTime > 0 ? (nowMs - hmacMorphStartTime) : RAIN_MORPH_DURATION_MS;
+                const rawMorph = Math.max(0, Math.min(1, elapsedMorph / RAIN_MORPH_DURATION_MS));
                 const morphProgress = easeOutCubic(rawMorph);
                 const isMorphing = morphProgress < 1;
 
                 const timeSec = nowMs * 0.001;
-                const sampleCount = Math.max(150, Math.min(340, Math.floor(usableH / 2)));
 
-                const wavePaths = WAVE_CHANNELS.map((channel) => {
-                    const baseCenterX = width * channel.xRatio;
-                    const points = new Array(sampleCount + 1);
+                // Render 32 deterministic raindrops (8 columns x 4 drops = 32 HMAC bytes)
+                for (let colIdx = 0; colIdx < RAIN_COLUMN_COUNT; colIdx++) {
+                    const rgb = dropColors[colIdx % dropColors.length];
 
-                    for (let i = 0; i <= sampleCount; i++) {
-                        const t = i / sampleCount;
-                        const y = padY + t * usableH;
+                    for (let slot = 0; slot < RAIN_DROPS_PER_COLUMN; slot++) {
+                        const byteIndex = colIdx * RAIN_DROPS_PER_COLUMN + slot;
 
-                        const currVal = evaluateWaveHarmonicSample(t, currentHmacBytes, channel, profile, timeSec);
-                        let val = currVal;
+                        const curr = evaluateRaindropState(
+                            currentHmacBytes, byteIndex, colIdx, slot, profile, timeSec, width, usableH, padY
+                        );
+
+                        let x = curr.x;
+                        let y = curr.y;
+                        let radius = curr.radius;
+                        let alpha = curr.alpha;
 
                         if (isMorphing) {
-                            const prevVal = evaluateWaveHarmonicSample(t, prevHmacBytes, channel, profile, timeSec);
-                            val = prevVal + (currVal - prevVal) * morphProgress;
+                            const prev = evaluateRaindropState(
+                                prevHmacBytes, byteIndex, colIdx, slot, profile, timeSec, width, usableH, padY
+                            );
+                            x = prev.x + (curr.x - prev.x) * morphProgress;
+                            // Avoid vertical wrap jump during morph interpolation
+                            if (Math.abs(curr.y - prev.y) < usableH * 0.45) {
+                                y = prev.y + (curr.y - prev.y) * morphProgress;
+                            }
+                            radius = prev.radius + (curr.radius - prev.radius) * morphProgress;
+                            alpha = prev.alpha + (curr.alpha - prev.alpha) * morphProgress;
                         }
 
-                        const rawX = baseCenterX + val * maxWaveAmplitude;
-                        const x = Math.max(4, Math.min(width - 4, rawX));
-                        points[i] = { x, y };
-                    }
+                        if (alpha <= 0.02) continue;
 
-                    return { channel, points };
-                });
+                        // Draw subtle trailing micro-droplet wake above each falling raindrop (3 tiny trailing dots)
+                        for (let trail = 1; trail <= 3; trail++) {
+                            const trailOffsetP = trail * 0.014;
+                            const trailP = curr.progressY - trailOffsetP;
+                            if (trailP <= 0.01) continue;
 
-                // Render translucent ribbons, soft halos, and crisp primary wave strokes
-                wavePaths.forEach(({ channel, points }) => {
-                    const rgb = wavePalette[channel.index];
+                            const trailY = padY + trailP * usableH;
+                            const trailWaveX = Math.sin(trailP * Math.PI * 2 * curr.waveCycles + curr.wavePhase) * curr.swayRadius;
+                            const trailX = Math.max(3, Math.min(width - 3, curr.baseColX + trailWaveX));
+                            const trailRadius = Math.max(0.55, radius * (1 - trail * 0.24));
+                            const trailAlpha = alpha * (0.42 - trail * 0.11);
 
-                    ctx.beginPath();
-                    ctx.moveTo(spineX, padY);
-                    for (let i = 0; i <= sampleCount; i++) {
-                        ctx.lineTo(points[i].x, points[i].y);
-                    }
-                    ctx.lineTo(spineX, padY + usableH);
-                    ctx.closePath();
+                            if (trailAlpha > 0.01) {
+                                ctx.beginPath();
+                                ctx.arc(trailX, trailY, trailRadius, 0, Math.PI * 2);
+                                ctx.fillStyle = `rgba(${rgb}, ${trailAlpha.toFixed(3)})`;
+                                ctx.fill();
+                            }
+                        }
 
-                    const fillAlpha = isDark ? channel.fillAlphaDark : channel.fillAlphaLight;
-                    ctx.fillStyle = `rgba(${rgb}, ${fillAlpha})`;
-                    ctx.fill();
+                        // Soft outer raindrop halo
+                        ctx.beginPath();
+                        ctx.arc(x, y, radius * 2.15, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.20).toFixed(3)})`;
+                        ctx.fill();
 
-                    ctx.beginPath();
-                    ctx.moveTo(points[0].x, points[0].y);
-                    for (let i = 1; i <= sampleCount; i++) {
-                        ctx.lineTo(points[i].x, points[i].y);
-                    }
-                    ctx.strokeStyle = `rgba(${rgb}, ${isDark ? 0.22 : 0.16})`;
-                    ctx.lineWidth = channel.lineWidth + 2.2;
-                    ctx.lineCap = 'round';
-                    ctx.lineJoin = 'round';
-                    ctx.stroke();
+                        // Crisp primary raindrop dot
+                        ctx.beginPath();
+                        ctx.arc(x, y, radius, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+                        ctx.fill();
 
-                    ctx.beginPath();
-                    ctx.moveTo(points[0].x, points[0].y);
-                    for (let i = 1; i <= sampleCount; i++) {
-                        ctx.lineTo(points[i].x, points[i].y);
-                    }
-                    const strokeAlpha = isDark ? channel.strokeAlphaDark : channel.strokeAlphaLight;
-                    ctx.strokeStyle = `rgba(${rgb}, ${strokeAlpha})`;
-                    ctx.lineWidth = channel.lineWidth;
-                    ctx.lineCap = 'round';
-                    ctx.lineJoin = 'round';
-                    ctx.stroke();
-                });
-
-                // Detect & highlight glowing nodal crossings where any two waves intersect
-                const pairs = [
-                    [0, 1],
-                    [1, 2],
-                    [0, 2]
-                ];
-
-                for (let p = 0; p < pairs.length; p++) {
-                    const ptsA = wavePaths[pairs[p][0]].points;
-                    const ptsB = wavePaths[pairs[p][1]].points;
-
-                    for (let i = 2; i < sampleCount - 2; i++) {
-                        const d0 = ptsA[i - 1].x - ptsB[i - 1].x;
-                        const d1 = ptsA[i].x - ptsB[i].x;
-
-                        if ((d0 <= 0 && d1 > 0) || (d0 >= 0 && d1 < 0)) {
-                            const denom = Math.abs(d0 - d1);
-                            const frac = denom > 1e-5 ? Math.abs(d0) / denom : 0.5;
-                            const crossX = ptsA[i - 1].x + (ptsA[i].x - ptsA[i - 1].x) * frac;
-                            const crossY = ptsA[i - 1].y + (ptsA[i].y - ptsA[i - 1].y) * frac;
-
+                        // Specular glint on bright active-bit raindrops
+                        if (curr.bitActive && radius > 1.75) {
                             ctx.beginPath();
-                            ctx.arc(crossX, crossY, 3.4, 0, Math.PI * 2);
-                            ctx.fillStyle = `rgba(${rgbCore}, ${isDark ? 0.28 : 0.22})`;
-                            ctx.fill();
-
-                            ctx.beginPath();
-                            ctx.arc(crossX, crossY, 1.5, 0, Math.PI * 2);
-                            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.85)' : `rgba(${rgbCore}, 0.95)`;
+                            ctx.arc(x - radius * 0.28, y - radius * 0.28, radius * 0.34, 0, Math.PI * 2);
+                            ctx.fillStyle = isDark
+                                ? `rgba(255, 255, 255, ${(alpha * 0.78).toFixed(3)})`
+                                : `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`;
                             ctx.fill();
                         }
                     }
@@ -892,19 +965,19 @@
             }
 
             /**
-             * Continuous 60fps Harmonic Wave Render Loop for the HMAC Column
+             * Continuous 60fps Downward-Waving Rain Animation Loop for the HMAC Column
              */
-            function startWaveAnimationLoop() {
-                if (waveRafId !== null) return;
+            function startRainAnimationLoop() {
+                if (rainRafId !== null) return;
 
                 function frame(nowMs) {
                     if (workspace8sView && !workspace8sView.classList.contains('hidden')) {
-                        drawHmacBrailleMatrix(nowMs);
+                        drawHmacRainMatrix(nowMs);
                     }
-                    waveRafId = requestAnimationFrame(frame);
+                    rainRafId = requestAnimationFrame(frame);
                 }
 
-                waveRafId = requestAnimationFrame(frame);
+                rainRafId = requestAnimationFrame(frame);
             }
 
             /**
@@ -996,8 +1069,14 @@
                 if (!cryptoKey) return;
                 try {
                     const storageKey = `${STORAGE_PAGE_PREFIX}${pageNum}`;
-                    if (!plaintext) {
-                        localStorage.removeItem(storageKey);
+                    if (!plaintext || !plaintext.trim()) {
+                        // Treat whitespace-only or empty string as empty page so gap detection stays accurate
+                        if (!plaintext) {
+                            localStorage.removeItem(storageKey);
+                        } else {
+                            const encryptedBlock = await encryptPayload(plaintext);
+                            localStorage.setItem(storageKey, JSON.stringify(encryptedBlock));
+                        }
                     } else {
                         const encryptedBlock = await encryptPayload(plaintext);
                         localStorage.setItem(storageKey, JSON.stringify(encryptedBlock));
@@ -1005,6 +1084,7 @@
                     setStatus('AES-256 Encrypted • Saved locally', false);
                     renderPaginationDots();
                     updatePageContentPill(pageNum);
+                    updateCompactLeftVisibility();
                 } catch (err) {
                     console.error('Error encrypting page:', err);
                     setStatus('Encryption failed', true);
@@ -1033,6 +1113,82 @@
              */
             function pageHasEncryptedContent(pageNum) {
                 return Boolean(localStorage.getItem(`${STORAGE_PAGE_PREFIX}${pageNum}`));
+            }
+
+            /**
+             * Detect if any empty page has a populated page to its right (creating a gap)
+             */
+            function hasRightwardPagesAfterGap() {
+                let seenEmpty = false;
+                for (let i = 1; i <= TOTAL_PAGES; i++) {
+                    const hasContent = pageHasEncryptedContent(i);
+                    if (!hasContent) {
+                        seenEmpty = true;
+                    } else if (seenEmpty) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function updateCompactLeftVisibility() {
+                if (!btnCompactLeft) return;
+                if (hasRightwardPagesAfterGap()) {
+                    btnCompactLeft.classList.remove('hidden');
+                    btnCompactLeft.classList.add('inline-flex');
+                } else {
+                    btnCompactLeft.classList.add('hidden');
+                    btnCompactLeft.classList.remove('inline-flex');
+                }
+            }
+
+            /**
+             * Compact Pages Leftward:
+             * Shifts all populated pages on the right into any empty slots on the left
+             * so there are zero gaps between populated pages.
+             */
+            async function compactPagesLeft(silent = false) {
+                if (!hasRightwardPagesAfterGap()) return false;
+
+                // Flush pending debounce first
+                if (saveTimeout) {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = null;
+                    await encryptAndSavePage(currentPage, textareaEl.value);
+                }
+
+                // Collect all existing encrypted page blocks in left-to-right order
+                const nonEmptyBlocks = [];
+                for (let i = 1; i <= TOTAL_PAGES; i++) {
+                    const raw = localStorage.getItem(`${STORAGE_PAGE_PREFIX}${i}`);
+                    if (raw) {
+                        nonEmptyBlocks.push(raw);
+                    }
+                }
+
+                // Write contiguous blocks starting from Page 1 and clear trailing pages
+                for (let i = 1; i <= TOTAL_PAGES; i++) {
+                    const storageKey = `${STORAGE_PAGE_PREFIX}${i}`;
+                    if (i <= nonEmptyBlocks.length) {
+                        localStorage.setItem(storageKey, nonEmptyBlocks[i - 1]);
+                    } else {
+                        localStorage.removeItem(storageKey);
+                    }
+                }
+
+                // Reload current page view with shifted content
+                const updatedText = await decryptPage(currentPage);
+                textareaEl.value = updatedText;
+                updateCounts(updatedText);
+                updatePageContentPill(currentPage);
+                renderPaginationDots();
+                updateCompactLeftVisibility();
+                await updateHmacVisualization(updatedText);
+
+                if (!silent) {
+                    showToast('Shifted right-side pages left to close empty gaps.', 'success');
+                }
+                return true;
             }
 
             function updatePageContentPill(pageNum) {
@@ -1107,6 +1263,11 @@
                     await encryptAndSavePage(currentPage, textareaEl.value);
                 }
 
+                // If leaving an emptied page while pages to the right have text, compact left automatically
+                if (!pageHasEncryptedContent(currentPage) && hasRightwardPagesAfterGap()) {
+                    await compactPagesLeft(true);
+                }
+
                 currentPage = targetPage;
                 localStorage.setItem(STORAGE_ACTIVE_PAGE, String(currentPage));
 
@@ -1120,6 +1281,7 @@
                 updateCounts(decryptedText);
                 updatePageContentPill(currentPage);
                 renderPaginationDots();
+                updateCompactLeftVisibility();
                 await updateHmacVisualization(decryptedText);
             }
 
@@ -1183,6 +1345,8 @@
                 const selected = textareaEl.value.substring(start, end).trim();
 
                 if (selected.length > 0) {
+                    pendingSelectionStart = start;
+                    pendingSelectionEnd = end;
                     pendingSelectionText = textareaEl.value.substring(start, end);
                     selectedCharBadge.textContent = `(${selected.length} chars)`;
                     btnFileAwayTrigger.classList.remove('hidden');
@@ -1199,17 +1363,20 @@
             }
 
             /**
-             * File Away Modal Workflow (Last 5 Recent Titles + Live Regex Search / Create New)
+             * File Away Modal Workflow (Moves selected text out of page & shifts right pages left)
              */
             function openFileAwayModal() {
                 const start = textareaEl.selectionStart;
                 const end = textareaEl.selectionEnd;
                 const selected = textareaEl.value.substring(start, end);
                 if (!selected || !selected.trim()) {
-                    showToast('Select a block of text first to file it away.', 'info');
+                    showToast('Select a block of text first to move & file it away.', 'info');
                     return;
                 }
+                pendingSelectionStart = start;
+                pendingSelectionEnd = end;
                 pendingSelectionText = selected;
+                if (modalSourcePageNum) modalSourcePageNum.textContent = String(currentPage);
                 fileAwaySnippetPreview.textContent = selected;
                 fileAwayTitleInput.value = '';
 
@@ -1278,10 +1445,10 @@
                 const matchedTitles = regex ? allTitles.filter(t => regex.test(t)) : allTitles;
 
                 if (exactMatch) {
-                    fileAwayModeBadge.textContent = `Append to "${exactMatch}"`;
+                    fileAwayModeBadge.textContent = `Move to "${exactMatch}"`;
                     fileAwayModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60';
                 } else {
-                    fileAwayModeBadge.textContent = `Will create new title "${query}"`;
+                    fileAwayModeBadge.textContent = `Create "${query}" & move`;
                     fileAwayModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60';
                 }
 
@@ -1351,13 +1518,42 @@
                     ...(filedVaultData.recentTitles || []).filter(t => t !== finalTitle)
                 ].slice(0, 5);
 
+                // Remove the moved text from the current 8-page editor
+                const fullText = textareaEl.value;
+                const beforeText = fullText.slice(0, pendingSelectionStart);
+                const afterText = fullText.slice(pendingSelectionEnd);
+                // Clean up duplicate newline boundary if an entire line was moved out
+                let remainingText = beforeText + afterText;
+                if (beforeText.endsWith('\n') && afterText.startsWith('\n')) {
+                    remainingText = beforeText + afterText.slice(1);
+                }
+
+                if (saveTimeout) {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = null;
+                }
+
+                // Treat whitespace-only remainder as empty so page compaction closes the gap cleanly
+                const normalizedRemaining = remainingText.trim().length === 0 ? '' : remainingText;
+                textareaEl.value = normalizedRemaining;
+                await encryptAndSavePage(currentPage, normalizedRemaining);
                 await saveEncryptedFiledVault();
+
+                // If moving text emptied this page and there is text in pages on the right, shift all pages left
+                const didShiftLeft = await compactPagesLeft(true);
+                if (!didShiftLeft) {
+                    updateCounts(normalizedRemaining);
+                    await updateHmacVisualization(normalizedRemaining);
+                }
+
                 closeFileAwayModal();
                 hideFileAwayTrigger();
+
+                const baseMsg = isNew
+                    ? `Moved snippet to new title "${finalTitle}".`
+                    : `Moved snippet to "${finalTitle}".`;
                 showToast(
-                    isNew
-                        ? `Created "${finalTitle}" and filed away encrypted snippet.`
-                        : `Filed away encrypted snippet under "${finalTitle}".`,
+                    didShiftLeft ? `${baseMsg} Right-side pages shifted left.` : baseMsg,
                     'success'
                 );
             }
@@ -1369,7 +1565,8 @@
                 filedArchiveView.classList.add('hidden');
                 workspace8sView.classList.remove('hidden');
                 renderPaginationDots();
-                requestAnimationFrame(() => drawHmacBrailleMatrix(performance.now()));
+                updateCompactLeftVisibility();
+                requestAnimationFrame(() => drawHmacRainMatrix(performance.now()));
             }
 
             function openFiledArchiveView() {
@@ -1398,9 +1595,9 @@
 
                 if (allTitles.length === 0) {
                     archiveTitlesGrid.innerHTML = `
-                        <div class="col-span-full p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center">
-                            <p class="text-sm font-medium text-slate-700 dark:text-slate-300">No filed away titles yet</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Highlight any text on Pages 1–8 and click <strong>File Away</strong> to save encrypted snippets under a title.</p>
+                        <div class="col-span-full p-8 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 text-center">
+                            <p class="text-sm font-medium text-slate-700 dark:text-slate-200">No filed away titles yet</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Highlight any text on Pages 1–8 and click <strong>File Away</strong> to move encrypted snippets under a title.</p>
                         </div>
                     `;
                     return;
@@ -1408,7 +1605,7 @@
 
                 if (filtered.length === 0) {
                     archiveTitlesGrid.innerHTML = `
-                        <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+                        <div class="col-span-full p-6 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-400">
                             No titles matched <code class="font-mono text-indigo-500">${escapeHtml(query)}</code>.
                         </div>
                     `;
@@ -1424,14 +1621,14 @@
 
                     const card = document.createElement('button');
                     card.type = 'button';
-                    card.className = 'text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-indigo-500/60 dark:hover:border-indigo-500/60 shadow-xs transition-all flex flex-col justify-between gap-2 cursor-pointer group';
+                    card.className = 'text-left p-4 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 hover:border-indigo-500/60 dark:hover:border-indigo-500/60 shadow-xs transition-all flex flex-col justify-between gap-2 cursor-pointer group';
                     card.innerHTML = `
                         <div class="flex items-start justify-between gap-2 w-full">
                             <span class="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">${escapeHtml(title)}</span>
-                            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 shrink-0">${entries.length}</span>
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-50/90 dark:bg-indigo-950/75 text-indigo-600 dark:text-indigo-300 shrink-0">${entries.length}</span>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 font-mono w-full">${escapeHtml(previewSnippet)}</p>
-                        <div class="text-[11px] text-slate-400 dark:text-slate-500 w-full flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                        <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 font-mono w-full">${escapeHtml(previewSnippet)}</p>
+                        <div class="text-[11px] text-slate-400 dark:text-slate-500 w-full flex items-center justify-between pt-1 border-t border-slate-200/50 dark:border-slate-800/80">
                             <span>Updated ${escapeHtml(latestDate)}</span>
                             <span class="text-indigo-500 group-hover:translate-x-0.5 transition-transform">Open →</span>
                         </div>
@@ -1456,19 +1653,19 @@
                 archiveEntriesList.innerHTML = '';
 
                 if (entries.length === 0) {
-                    archiveEntriesList.innerHTML = '<div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">No snippets stored under this title.</div>';
+                    archiveEntriesList.innerHTML = '<div class="p-6 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-500">No snippets stored under this title.</div>';
                     return;
                 }
 
                 entries.forEach((entry, idx) => {
                     const card = document.createElement('article');
-                    card.className = 'p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col gap-3';
+                    card.className = 'p-4 sm:p-5 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs flex flex-col gap-3';
                     const formattedDate = entry.savedAt ? new Date(entry.savedAt).toLocaleString() : 'Unknown time';
 
                     card.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-200/60 dark:border-slate-800/80">
                             <div class="flex items-center gap-2">
-                                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">#${entries.length - idx}</span>
+                                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300">#${entries.length - idx}</span>
                                 <span>${escapeHtml(formattedDate)}</span>
                                 ${entry.sourcePage ? `<span class="text-[11px] text-indigo-500 font-medium">• Page ${entry.sourcePage}</span>` : ''}
                             </div>
@@ -1476,7 +1673,7 @@
                                 Delete
                             </button>
                         </div>
-                        <div class="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap leading-relaxed font-sans">${escapeHtml(entry.text)}</div>
+                        <div class="text-sm text-slate-900 dark:text-slate-100 whitespace-pre-wrap leading-relaxed font-sans">${escapeHtml(entry.text)}</div>
                     `;
 
                     const deleteBtn = card.querySelector('.btn-delete-entry');
@@ -1501,7 +1698,7 @@
             }
 
             /**
-             * Export Private Key & All Encrypted Pages + Encrypted Filed Vault as JSON
+             * Export Private Key & All Encrypted Pages + Encrypted Filed Vault + Optional Backdrop as JSON
              */
             async function exportBackupJson() {
                 if (!exportedKeyJwk) {
@@ -1524,12 +1721,13 @@
                 const rawFiledVault = localStorage.getItem(STORAGE_FILED_VAULT);
                 const exportObject = {
                     application: 'VaultPad',
-                    version: 2,
+                    version: 3,
                     exportedAt: new Date().toISOString(),
                     cipher: 'AES-GCM-256',
                     privateKeyJwk: exportedKeyJwk,
                     encryptedPages: pagesPayload,
-                    encryptedFiledVault: rawFiledVault ? JSON.parse(rawFiledVault) : null
+                    encryptedFiledVault: rawFiledVault ? JSON.parse(rawFiledVault) : null,
+                    middleBackdropImage: currentBgImageDataUrl || null
                 };
 
                 const jsonString = JSON.stringify(exportObject, null, 2);
@@ -1549,7 +1747,7 @@
             }
 
             /**
-             * Load & Restore Private Key + Encrypted Text Blocks + Filed Vault from JSON Backup
+             * Load & Restore Private Key + Encrypted Text Blocks + Filed Vault + Optional Backdrop from JSON Backup
              */
             async function importBackupJson(file) {
                 if (!file) return;
@@ -1589,6 +1787,10 @@
                         localStorage.setItem(STORAGE_FILED_VAULT, JSON.stringify(data.encryptedFiledVault));
                     } else {
                         localStorage.removeItem(STORAGE_FILED_VAULT);
+                    }
+
+                    if (typeof data.middleBackdropImage === 'string' && data.middleBackdropImage.startsWith('data:image/')) {
+                        applyMiddleBackgroundImage(data.middleBackdropImage, true);
                     }
 
                     await loadEncryptedFiledVault();
@@ -1680,7 +1882,32 @@
              * Event Listeners Setup
              */
             function bindEvents() {
-                // Live Typing -> Debounced Encryption + Instant HMAC Wave Synthesis
+                // Background Image Upload & Removal
+                btnBgUpload.addEventListener('click', () => bgImageInput.click());
+                bgImageInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        handleBackgroundImageUpload(e.target.files[0]);
+                    }
+                    bgImageInput.value = '';
+                });
+
+                btnBgClear.addEventListener('click', () => {
+                    applyMiddleBackgroundImage(null, true);
+                    showToast('Background image removed.', 'info');
+                });
+
+                btnGlassToggle.addEventListener('click', () => {
+                    glassModeIndex = (glassModeIndex + 1) % GLASS_MODES.length;
+                    localStorage.setItem(STORAGE_GLASS_MODE, String(glassModeIndex));
+                    applyGlassSurfaceClasses();
+                });
+
+                // Manual Compact Left Button
+                btnCompactLeft.addEventListener('click', async () => {
+                    await compactPagesLeft(false);
+                });
+
+                // Live Typing -> Debounced Encryption + Instant HMAC Rain-Dot Synthesis
                 textareaEl.addEventListener('input', () => {
                     const currentText = textareaEl.value;
                     updateCounts(currentText);
@@ -1688,9 +1915,14 @@
                     setStatus('Encrypting…', false);
 
                     if (saveTimeout) clearTimeout(saveTimeout);
-                    saveTimeout = setTimeout(() => {
+                    saveTimeout = setTimeout(async () => {
                         saveTimeout = null;
-                        encryptAndSavePage(currentPage, textareaEl.value);
+                        const wasPopulated = pageHasEncryptedContent(currentPage);
+                        await encryptAndSavePage(currentPage, textareaEl.value);
+                        // If user cleared the entire text on this page and right-side pages have text, shift left
+                        if (wasPopulated && !textareaEl.value && hasRightwardPagesAfterGap()) {
+                            await compactPagesLeft(false);
+                        }
                     }, 300);
                 });
 
@@ -1773,15 +2005,15 @@
                     }
                 });
 
-                // Redraw HMAC sound waves on resize or dark/light theme change
+                // Redraw HMAC rain dots on resize or dark/light theme change
                 window.addEventListener('resize', () => {
-                    requestAnimationFrame(() => drawHmacBrailleMatrix(performance.now()));
+                    requestAnimationFrame(() => drawHmacRainMatrix(performance.now()));
                 });
 
                 if (window.matchMedia) {
                     const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
                     if (colorSchemeQuery.addEventListener) {
-                        colorSchemeQuery.addEventListener('change', () => drawHmacBrailleMatrix(performance.now()));
+                        colorSchemeQuery.addEventListener('change', () => drawHmacRainMatrix(performance.now()));
                     }
                 }
             }
@@ -1794,6 +2026,12 @@
                 const savedFont = localStorage.getItem(STORAGE_FONT_PREF);
                 applyFontPreference(savedFont === 'mono');
 
+                const savedGlass = parseInt(localStorage.getItem(STORAGE_GLASS_MODE) || '0', 10);
+                glassModeIndex = Number.isFinite(savedGlass) ? Math.max(0, Math.min(GLASS_MODES.length - 1, savedGlass)) : 0;
+
+                const savedBg = localStorage.getItem(STORAGE_BG_IMAGE);
+                applyMiddleBackgroundImage(savedBg || null, false);
+
                 const savedPage = parseInt(localStorage.getItem(STORAGE_ACTIVE_PAGE) || '1', 10);
                 currentPage = (savedPage >= 1 && savedPage <= TOTAL_PAGES) ? savedPage : 1;
 
@@ -1801,7 +2039,7 @@
                 await initCryptoKey();
                 await loadEncryptedFiledVault();
                 await switchPage(currentPage);
-                startWaveAnimationLoop();
+                startRainAnimationLoop();
             };
         })();
     </script>
