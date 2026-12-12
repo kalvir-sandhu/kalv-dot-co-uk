@@ -210,18 +210,18 @@
                         class="flex-1 w-full min-h-[55vh] p-5 sm:p-8 bg-transparent rounded-tl-2xl resize-none border-0 focus:outline-none text-base sm:text-[17px] leading-relaxed text-slate-900 dark:text-slate-50 placeholder:text-slate-500/80 dark:placeholder:text-slate-400/70 font-sans"
                     ></textarea>
 
-                    <!-- Vertical HMAC-SHA-256 Downward Waving Rain-Dot Visualization Strip -->
+                    <!-- Vertical HMAC-SHA-256 Braille / Morse Dot-Dash Visualization Strip -->
                     <div id="hmac-strip-container"
-                         title="Live HMAC-SHA-256 Signature (Deterministic downward-waving rain dots)"
+                         title="Live HMAC-SHA-256 Signature (Deterministic braille / morse dot-dash rows)"
                          class="w-[62px] shrink-0 rounded-tr-2xl border-l border-slate-200/50 dark:border-slate-700/50 bg-transparent relative select-none group cursor-crosshair">
-                        <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 Downward Waving Rain-Dot Visualization" class="absolute inset-0 w-full h-full block rounded-tr-2xl"></canvas>
+                        <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 Braille and Morse Dot-Dash Visualization" class="absolute inset-0 w-full h-full block rounded-tr-2xl"></canvas>
 
                         <!-- Hover Tooltip displaying full HMAC-SHA-256 hex digest -->
                         <div id="hmac-tooltip"
                              class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-[70px] top-3 z-30 w-60 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
                             <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider text-indigo-400 mb-1">
                                 <span>HMAC-SHA-256</span>
-                                <span>Rain • 256b</span>
+                                <span>Dot-Dash • 256b</span>
                             </div>
                             <div id="hmac-hex-preview" class="break-all text-slate-200 select-all">Computing...</div>
                         </div>
@@ -484,24 +484,12 @@
             const STORAGE_GLASS_MODE = 'vaultpad_glass_mode_v1';
 
             /**
-             * Downward Waving Rain-Dot HMAC-SHA-256 Visualization Constants
-             * Each of the 32 HMAC bytes drives deterministic raindrop columns, speeds,
-             * droplet radii, phase offsets, and sinusoidal horizontal wind sway.
+             * Braille / Morse HMAC-SHA-256 Visualization: 32 rows (one per digest byte) x 8 positions (one per bit).
+             * A set bit is a raised dot; neighbouring raised bits fuse into a dash, so dots and dashes share a row.
              */
-            const RAIN_COLUMN_COUNT = 8;
-            const RAIN_DROPS_PER_COLUMN = 4; // 8 columns * 4 drops = 32 raindrops (1 per HMAC byte)
-            const RAIN_MORPH_DURATION_MS = 380;
-
-            const PAGE_RAIN_PROFILES = [
-                { colIndex: 0, speedScale: 0.92, swayFreq: 1.55, swayAmp: 1.00, dir:  1 },
-                { colIndex: 1, speedScale: 1.05, swayFreq: 1.85, swayAmp: 1.15, dir: -1 },
-                { colIndex: 2, speedScale: 1.16, swayFreq: 2.10, swayAmp: 0.95, dir:  1 },
-                { colIndex: 3, speedScale: 0.98, swayFreq: 1.65, swayAmp: 1.25, dir: -1 },
-                { colIndex: 4, speedScale: 1.22, swayFreq: 2.30, swayAmp: 1.05, dir:  1 },
-                { colIndex: 5, speedScale: 1.10, swayFreq: 1.95, swayAmp: 1.20, dir: -1 },
-                { colIndex: 6, speedScale: 0.88, swayFreq: 1.45, swayAmp: 1.10, dir:  1 },
-                { colIndex: 7, speedScale: 1.14, swayFreq: 2.05, swayAmp: 1.00, dir: -1 }
-            ];
+            const HMAC_ROWS = 32;
+            const HMAC_COLS = 8;
+            const HMAC_MORPH_MS = 380;
 
             /**
              * Glass Transparency Presets for the Text Editor Panel
@@ -854,206 +842,103 @@
                     if (hmacHexPreviewEl) hmacHexPreviewEl.textContent = hex;
                     if (hmacShortBadgeEl) hmacShortBadgeEl.textContent = hex.slice(0, 8) + '…' + hex.slice(-4);
 
-                    drawHmacRainMatrix(hmacMorphStartTime);
+                    drawHmacGlyphMatrix(hmacMorphStartTime);
                 } catch (err) {
                     console.error('HMAC computation failed:', err);
                 }
             }
 
             /**
-             * Deterministic bit-rotated byte accessor per page so every page and text state
-             * drives unique raindrop speeds, phases, droplet sizes, and wave sway.
+             * Shared Braille/Morse HMAC renderer (used by the notes strip and the clock columns).
+             * Each digest byte is one row of 8 braille-style positions (grouped in pairs, like a braille cell).
+             * Faint ghost dots mark every position; raised bits glow. A lone raised bit is a dot,
+             * adjacent raised bits fuse into a dash, so Morse-style dots and dashes always share the same row.
+             * A soft scanner band sweeps down the column, and rows re-flip (staggered) whenever the digest changes.
              */
-            function getRotatedHmacByte(bytes, byteIndex, colIndex) {
-                const idx = ((byteIndex + colIndex * 3) % 32 + 32) % 32;
-                const raw = bytes[idx] || 0;
-                const rot = (colIndex * 5 + (byteIndex % 7)) & 7;
-                return ((raw << rot) | (raw >>> (8 - rot))) & 0xff;
+            function drawHmacGlyphs(ctx, w, h, now, dark, bytes, prevBytes, morphStart) {
+                const ROWS = HMAC_ROWS, COLS = HMAC_COLS, padY = 12;
+                const usableH = Math.max(180, h - padY * 2), rowH = usableH / ROWS;
+                const pitch = (w - 12) / (COLS - 1 + 0.6 * (COLS / 2 - 1));
+                const r = Math.max(1.1, Math.min(2.2, pitch * 0.3));
+                const xAt = i => 6 + (i + 0.6 * Math.floor(i / 2)) * pitch;
+                const pal = dark ? ['129,140,248', '96,165,250', '167,139,250', '96,165,250']
+                                 : ['79,70,229', '37,99,235', '109,40,217', '37,99,235'];
+                const band = rowH * 3.5;
+                const scanY = padY + ((now / 5200) % 1) * (usableH + band * 2) - band;
+                ctx.lineCap = 'round';
+
+                for (let row = 0; row < ROWS; row++) {
+                    const y = padY + (row + 0.5) * rowH;
+                    const tRow = morphStart > 0 ? easeOutCubic(Math.max(0, Math.min(1, (now - morphStart - row * 9) / 300))) : 1;
+                    const dy = (y - scanY) / band, glow = Math.exp(-dy * dy * 2);
+                    const cur = bytes[row] || 0, prv = prevBytes[row] || 0;
+                    const rs = [];
+                    for (let i = 0; i < COLS; i++) {
+                        const cb = (cur >> (7 - i)) & 1, pb = (prv >> (7 - i)) & 1;
+                        rs.push(pb + (cb - pb) * tRow);
+                    }
+
+                    if (row % 8 === 0) {                                   // 64-bit group tick
+                        ctx.fillStyle = dark ? 'rgba(148,163,184,0.28)' : 'rgba(100,116,139,0.3)';
+                        ctx.fillRect(1.5, y - 0.5, 3, 1);
+                    }
+                    for (let i = 0; i < COLS; i++) {                       // braille ghost grid (unraised positions)
+                        if (rs[i] >= 0.98) continue;
+                        ctx.beginPath(); ctx.arc(xAt(i), y, r * 0.5, 0, 6.2832);
+                        ctx.fillStyle = `rgba(${pal[i >> 1]},${((0.1 + 0.14 * glow) * (1 - rs[i])).toFixed(3)})`;
+                        ctx.fill();
+                    }
+                    const paint = (scale, alphaMul) => {
+                        for (let i = 0; i < COLS - 1; i++) {               // dashes: fused neighbours
+                            const sgm = Math.min(rs[i], rs[i + 1]);
+                            if (sgm < 0.02) continue;
+                            ctx.strokeStyle = `rgba(${pal[i >> 1]},${((0.58 + 0.42 * glow) * alphaMul * sgm).toFixed(3)})`;
+                            ctx.lineWidth = 2 * r * scale * sgm;
+                            ctx.beginPath(); ctx.moveTo(xAt(i), y); ctx.lineTo(xAt(i + 1), y); ctx.stroke();
+                        }
+                        for (let i = 0; i < COLS; i++) {                   // dots
+                            if (rs[i] < 0.02) continue;
+                            const tw = 0.93 + 0.07 * Math.sin(now * 0.003 + row * 1.3 + i);
+                            ctx.beginPath(); ctx.arc(xAt(i), y, r * scale * (0.45 + 0.55 * rs[i]), 0, 6.2832);
+                            ctx.fillStyle = `rgba(${pal[i >> 1]},${((0.58 + 0.42 * glow) * alphaMul * tw * rs[i]).toFixed(3)})`;
+                            ctx.fill();
+                        }
+                    };
+                    if (glow > 0.12) paint(2.3, 0.16 * glow);              // scanner halo
+                    paint(1, 1);
+                }
             }
 
             /**
-             * Compute deterministic downward-waving raindrop parameters from an HMAC byte
+             * Draw the notes HMAC strip (current page digest) as Braille/Morse dot-dash rows.
              */
-            function evaluateRaindropState(bytes, byteIndex, colIdx, dropSlot, profile, timeSec, width, usableH, padY) {
-                const bPrimary = getRotatedHmacByte(bytes, byteIndex, colIdx);
-                const bSecondary = getRotatedHmacByte(bytes, (byteIndex + 11) % 32, colIdx);
-                const bTertiary = getRotatedHmacByte(bytes, (byteIndex + 23) % 32, colIdx);
-
-                const normA = bPrimary / 255;
-                const normB = bSecondary / 255;
-                const normC = bTertiary / 255;
-
-                // Downward falling velocity (cycles per second) unique per byte
-                const fallSpeed = (0.14 + normA * 0.28) * profile.speedScale;
-
-                // Initial vertical phase offset so drops are evenly staggered yet HMAC-shifted
-                const basePhase = (dropSlot / RAIN_DROPS_PER_COLUMN) + normB * 0.31;
-
-                // Continuous downward motion wrapped cleanly in [0, 1)
-                const progressY = (((basePhase + timeSec * fallSpeed) % 1) + 1) % 1;
-                const y = padY + progressY * usableH;
-
-                // Smooth fade-in at top and fade-out at bottom of column
-                const edgeFade = Math.sin(Math.PI * progressY);
-
-                // Horizontal column lane + downward sinusoidal wind wave (waving downwards like rain)
-                const colFraction = (colIdx + 0.5) / RAIN_COLUMN_COUNT;
-                const baseColX = 6 + colFraction * (width - 12);
-
-                const waveCycles = profile.swayFreq + normC * 1.15;
-                const wavePhase = normB * Math.PI * 2 + timeSec * 1.15 * profile.dir;
-                const swayRadius = (1.6 + normA * 2.8) * profile.swayAmp;
-                const waveOffsetX = Math.sin(progressY * Math.PI * 2 * waveCycles + wavePhase) * swayRadius;
-
-                const x = Math.max(3.5, Math.min(width - 3.5, baseColX + waveOffsetX));
-
-                // Droplet radius (1.25px to 2.95px) driven by HMAC entropy
-                const radius = 1.25 + normC * 1.7;
-
-                // Opacity & active bit brightness
-                const bitActive = ((bPrimary >> (dropSlot * 2)) & 1) === 1;
-                const alpha = (bitActive ? 0.92 : 0.55) * Math.pow(edgeFade, 0.55);
-
-                return { x, y, radius, alpha, progressY, waveCycles, wavePhase, swayRadius, baseColX, bitActive };
-            }
-
-            /**
-             * Render the 256-bit HMAC-SHA-256 signature as deterministic animating dots
-             * waving downwards like gentle rain inside the vertical signature strip.
-             */
-            function drawHmacRainMatrix(nowMs = performance.now()) {
+            function drawHmacGlyphMatrix(nowMs = performance.now()) {
                 if (!hmacCanvas) return;
                 const containerEl = hmacStripContainer || editorFrameEl || hmacCanvas.parentElement;
                 const width = Math.max(54, Math.round((containerEl && containerEl.clientWidth) || 62));
                 const height = Math.max(200, Math.round((containerEl && containerEl.clientHeight) || 400));
                 const dpr = window.devicePixelRatio || 1;
-
-                const targetWidth = Math.round(width * dpr);
-                const targetHeight = Math.round(height * dpr);
+                const targetWidth = Math.round(width * dpr), targetHeight = Math.round(height * dpr);
                 if (hmacCanvas.width !== targetWidth) hmacCanvas.width = targetWidth;
                 if (hmacCanvas.height !== targetHeight) hmacCanvas.height = targetHeight;
-
                 const ctx = hmacCanvas.getContext('2d');
                 if (!ctx) return;
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.scale(dpr, dpr);
                 ctx.clearRect(0, 0, width, height);
-
                 const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const profile = PAGE_RAIN_PROFILES[(currentPage - 1) % PAGE_RAIN_PROFILES.length];
-
-                const padY = 12;
-                const usableH = Math.max(180, height - padY * 2);
-
-                // Subtle vertical rain lane mist guides (very faint dots/hairlines)
-                const guideColor = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(100, 116, 139, 0.09)';
-                for (let c = 0; c < RAIN_COLUMN_COUNT; c++) {
-                    const colX = 6 + ((c + 0.5) / RAIN_COLUMN_COUNT) * (width - 12);
-                    ctx.beginPath();
-                    ctx.moveTo(colX, padY);
-                    ctx.lineTo(colX, padY + usableH);
-                    ctx.strokeStyle = guideColor;
-                    ctx.lineWidth = 0.6;
-                    ctx.stroke();
-                }
-
-                // Palette for rain droplets (Indigo / Sky / Violet cryptographic luminescence)
-                const dropColors = isDark
-                    ? ['129, 140, 248', '96, 165, 250', '167, 139, 250']
-                    : ['79, 70, 229', '37, 99, 235', '109, 40, 217'];
-
-                const elapsedMorph = hmacMorphStartTime > 0 ? (nowMs - hmacMorphStartTime) : RAIN_MORPH_DURATION_MS;
-                const rawMorph = Math.max(0, Math.min(1, elapsedMorph / RAIN_MORPH_DURATION_MS));
-                const morphProgress = easeOutCubic(rawMorph);
-                const isMorphing = morphProgress < 1;
-
-                const timeSec = nowMs * 0.001;
-
-                // Render 32 deterministic raindrops (8 columns x 4 drops = 32 HMAC bytes)
-                for (let colIdx = 0; colIdx < RAIN_COLUMN_COUNT; colIdx++) {
-                    const rgb = dropColors[colIdx % dropColors.length];
-
-                    for (let slot = 0; slot < RAIN_DROPS_PER_COLUMN; slot++) {
-                        const byteIndex = colIdx * RAIN_DROPS_PER_COLUMN + slot;
-
-                        const curr = evaluateRaindropState(
-                            currentHmacBytes, byteIndex, colIdx, slot, profile, timeSec, width, usableH, padY
-                        );
-
-                        let x = curr.x;
-                        let y = curr.y;
-                        let radius = curr.radius;
-                        let alpha = curr.alpha;
-
-                        if (isMorphing) {
-                            const prev = evaluateRaindropState(
-                                prevHmacBytes, byteIndex, colIdx, slot, profile, timeSec, width, usableH, padY
-                            );
-                            x = prev.x + (curr.x - prev.x) * morphProgress;
-                            // Avoid vertical wrap jump during morph interpolation
-                            if (Math.abs(curr.y - prev.y) < usableH * 0.45) {
-                                y = prev.y + (curr.y - prev.y) * morphProgress;
-                            }
-                            radius = prev.radius + (curr.radius - prev.radius) * morphProgress;
-                            alpha = prev.alpha + (curr.alpha - prev.alpha) * morphProgress;
-                        }
-
-                        if (alpha <= 0.02) continue;
-
-                        // Draw subtle trailing micro-droplet wake above each falling raindrop (3 tiny trailing dots)
-                        for (let trail = 1; trail <= 3; trail++) {
-                            const trailOffsetP = trail * 0.014;
-                            const trailP = curr.progressY - trailOffsetP;
-                            if (trailP <= 0.01) continue;
-
-                            const trailY = padY + trailP * usableH;
-                            const trailWaveX = Math.sin(trailP * Math.PI * 2 * curr.waveCycles + curr.wavePhase) * curr.swayRadius;
-                            const trailX = Math.max(3, Math.min(width - 3, curr.baseColX + trailWaveX));
-                            const trailRadius = Math.max(0.55, radius * (1 - trail * 0.24));
-                            const trailAlpha = alpha * (0.42 - trail * 0.11);
-
-                            if (trailAlpha > 0.01) {
-                                ctx.beginPath();
-                                ctx.arc(trailX, trailY, trailRadius, 0, Math.PI * 2);
-                                ctx.fillStyle = `rgba(${rgb}, ${trailAlpha.toFixed(3)})`;
-                                ctx.fill();
-                            }
-                        }
-
-                        // Soft outer raindrop halo
-                        ctx.beginPath();
-                        ctx.arc(x, y, radius * 2.15, 0, Math.PI * 2);
-                        ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.20).toFixed(3)})`;
-                        ctx.fill();
-
-                        // Crisp primary raindrop dot
-                        ctx.beginPath();
-                        ctx.arc(x, y, radius, 0, Math.PI * 2);
-                        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-                        ctx.fill();
-
-                        // Specular glint on bright active-bit raindrops
-                        if (curr.bitActive && radius > 1.75) {
-                            ctx.beginPath();
-                            ctx.arc(x - radius * 0.28, y - radius * 0.28, radius * 0.34, 0, Math.PI * 2);
-                            ctx.fillStyle = isDark
-                                ? `rgba(255, 255, 255, ${(alpha * 0.78).toFixed(3)})`
-                                : `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`;
-                            ctx.fill();
-                        }
-                    }
-                }
+                drawHmacGlyphs(ctx, width, height, nowMs, isDark, currentHmacBytes, prevHmacBytes, hmacMorphStartTime);
             }
 
             /**
-             * Continuous 60fps Downward-Waving Rain Animation Loop for the HMAC Column
+             * Continuous 60fps Braille/Morse Animation Loop for the HMAC Column
              */
             function startRainAnimationLoop() {
                 if (rainRafId !== null) return;
 
                 function frame(nowMs) {
                     if (workspace8sView && !workspace8sView.classList.contains('hidden')) {
-                        drawHmacRainMatrix(nowMs);
+                        drawHmacGlyphMatrix(nowMs);
                     }
                     rainRafId = requestAnimationFrame(frame);
                 }
@@ -1647,7 +1532,7 @@
                 workspace8sView.classList.remove('hidden');
                 renderPaginationDots();
                 updateCompactLeftVisibility();
-                requestAnimationFrame(() => drawHmacRainMatrix(performance.now()));
+                requestAnimationFrame(() => drawHmacGlyphMatrix(performance.now()));
             }
 
             function openFiledArchiveView() {
@@ -2090,13 +1975,13 @@
 
                 // Redraw HMAC rain dots on resize or dark/light theme change
                 window.addEventListener('resize', () => {
-                    requestAnimationFrame(() => drawHmacRainMatrix(performance.now()));
+                    requestAnimationFrame(() => drawHmacGlyphMatrix(performance.now()));
                 });
 
                 if (window.matchMedia) {
                     const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
                     if (colorSchemeQuery.addEventListener) {
-                        colorSchemeQuery.addEventListener('change', () => drawHmacRainMatrix(performance.now()));
+                        colorSchemeQuery.addEventListener('change', () => drawHmacGlyphMatrix(performance.now()));
                     }
                 }
             }
@@ -2108,7 +1993,7 @@
          */
         const clock = (function () {
             const K_ANCHOR = 'vaultpad_anchor_date_v1', K_TZ = 'vaultpad_clock_tz_v1', K_VIS = 'vaultpad_clock_visible_v1';
-            const MORPH_MS = 380, RAIN_LANES = 8, DROPS_PER_LANE = 4, RIDGE_SAMPLES = 129;
+            const MORPH_MS = 380, RIDGE_SAMPLES = 129;
             const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
             const COLS = [
                 { id:'year',  label:'Year',  short:'YR', spec:'YYYY',          val:t=>t.year,  inp:t=>`${t.year}` },
@@ -2116,12 +2001,6 @@
                 { id:'day',   label:'Day',   short:'DY', spec:'YYYY-MM-DD',    val:t=>t.day,   inp:t=>`${t.year}-${t.month}-${t.day}` },
                 { id:'hour',  label:'Hour',  short:'HR', spec:'YYYY-MM-DDTHH', val:t=>t.hour,  inp:t=>`${t.year}-${t.month}-${t.day}T${t.hour}` },
                 { id:'anchor',label:'Anchor',short:'ANC',spec:'YYYY-MM-DDT00:00:00', isAnchor:true }
-            ];
-            const RAIN_PROFILES = [
-                { speedScale:0.92, swayFreq:1.55, swayAmp:1.00, dir: 1 },
-                { speedScale:1.05, swayFreq:1.85, swayAmp:1.15, dir:-1 },
-                { speedScale:1.16, swayFreq:2.10, swayAmp:0.95, dir: 1 },
-                { speedScale:0.98, swayFreq:1.65, swayAmp:1.25, dir:-1 }
             ];
             let useUtc = false, anchor = null, lastKey = '';
             const S = {};
@@ -2152,64 +2031,8 @@
             }
             function saveAnchor(a) { anchor = a; a ? localStorage.setItem(K_ANCHOR, JSON.stringify(a)) : localStorage.removeItem(K_ANCHOR); }
 
-            /* ───────── RAIN (ported from the VaultPad HMAC strip) ───────── */
-function rotByte(bytes, byteIndex, lane) {
-  const idx = ((byteIndex + lane * 3) % 32 + 32) % 32, raw = bytes[idx] || 0, rot = (lane * 5 + (byteIndex % 7)) & 7;
-  return ((raw << rot) | (raw >>> (8 - rot))) & 0xff;
-}
-function raindrop(bytes, byteIndex, lane, slot, prof, timeSec, width, usableH, padY, lanePx) {
-  const nA = rotByte(bytes, byteIndex, lane) / 255, nB = rotByte(bytes, (byteIndex + 11) % 32, lane) / 255, nC = rotByte(bytes, (byteIndex + 23) % 32, lane) / 255;
-  const fall = (0.14 + nA * 0.28) * prof.speedScale;
-  const progress = (((slot / DROPS_PER_LANE + nB * 0.31 + timeSec * fall) % 1) + 1) % 1;
-  const y = padY + progress * usableH;
-  const fade = Math.sin(Math.PI * progress);
-  const baseX = 6 + ((lane + 0.5) / RAIN_LANES) * (width - 12);
-  const waveCycles = prof.swayFreq + nC * 1.15, wavePhase = nB * Math.PI * 2 + timeSec * 1.15 * prof.dir;
-  const sway = (1.6 + nA * 2.8) * prof.swayAmp * lanePx;       // sway scales with lane width so wide columns still look like rain
-  const x = Math.max(3.5, Math.min(width - 3.5, baseX + Math.sin(progress * Math.PI * 2 * waveCycles + wavePhase) * sway));
-  const radius = (1.25 + nC * 1.7) * (1 + (lanePx - 1) * 0.3);
-  const bit = ((rotByte(bytes, byteIndex, lane) >> (slot * 2)) & 1) === 1;
-  return { x, y, radius, alpha:(bit ? 0.92 : 0.55) * Math.pow(fade, 0.55), progress, waveCycles, wavePhase, sway, baseX, bit };
-}
-function drawRain(st, ctx, w, h, now, dark) {
-  const prof = RAIN_PROFILES[st.idx % RAIN_PROFILES.length], padY = 12, usableH = Math.max(180, h - padY * 2);
-  const lanePx = Math.max(1, Math.min(3.5, ((w - 12) / RAIN_LANES) / 6.25));
-  ctx.lineWidth = 0.6; ctx.strokeStyle = dark ? 'rgba(148,163,184,0.08)' : 'rgba(100,116,139,0.09)';
-  for (let c = 0; c < RAIN_LANES; c++) {
-    const x = 6 + ((c + 0.5) / RAIN_LANES) * (w - 12);
-    ctx.beginPath(); ctx.moveTo(x, padY); ctx.lineTo(x, padY + usableH); ctx.stroke();
-  }
-  const colors = dark ? ['129,140,248','96,165,250','167,139,250'] : ['79,70,229','37,99,235','109,40,217'];
-  const morphT = ease(Math.max(0, Math.min(1, (st.morphStart > 0 ? now - st.morphStart : MORPH_MS) / MORPH_MS))), morphing = morphT < 1, t = now * 0.001;
-  for (let lane = 0; lane < RAIN_LANES; lane++) {
-    const rgb = colors[lane % 3];
-    for (let slot = 0; slot < DROPS_PER_LANE; slot++) {
-      const bi = lane * DROPS_PER_LANE + slot;
-      const cur = raindrop(st.bytes, bi, lane, slot, prof, t, w, usableH, padY, lanePx);
-      let { x, y, radius, alpha } = cur;
-      if (morphing) {
-        const pv = raindrop(st.prevBytes, bi, lane, slot, prof, t, w, usableH, padY, lanePx);
-        x = pv.x + (cur.x - pv.x) * morphT;
-        if (Math.abs(cur.y - pv.y) < usableH * 0.45) y = pv.y + (cur.y - pv.y) * morphT;
-        radius = pv.radius + (cur.radius - pv.radius) * morphT; alpha = pv.alpha + (cur.alpha - pv.alpha) * morphT;
-      }
-      if (alpha <= 0.02) continue;
-      for (let tr = 1; tr <= 3; tr++) {                         // micro-droplet wake
-        const tp = cur.progress - tr * 0.014; if (tp <= 0.01) continue;
-        const tx = Math.max(3, Math.min(w - 3, cur.baseX + Math.sin(tp * Math.PI * 2 * cur.waveCycles + cur.wavePhase) * cur.sway));
-        const ta = alpha * (0.42 - tr * 0.11); if (ta <= 0.01) continue;
-        ctx.beginPath(); ctx.arc(tx, padY + tp * usableH, Math.max(0.55, radius * (1 - tr * 0.24)), 0, 6.2832);
-        ctx.fillStyle = `rgba(${rgb},${ta.toFixed(3)})`; ctx.fill();
-      }
-      ctx.beginPath(); ctx.arc(x, y, radius * 2.15, 0, 6.2832); ctx.fillStyle = `rgba(${rgb},${(alpha * 0.2).toFixed(3)})`; ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, radius, 0, 6.2832); ctx.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`; ctx.fill();
-      if (cur.bit && radius > 1.75) {
-        ctx.beginPath(); ctx.arc(x - radius * 0.28, y - radius * 0.28, radius * 0.34, 0, 6.2832);
-        ctx.fillStyle = `rgba(255,255,255,${(alpha * 0.8).toFixed(3)})`; ctx.fill();
-      }
-    }
-  }
-}
+            /* ───────── HMAC GLYPH ROWS (shared Braille/Morse renderer) ───────── */
+function drawRain(st, ctx, w, h, now, dark) { drawHmacGlyphs(ctx, w, h, now, dark, st.bytes, st.prevBytes, st.morphStart); }
 
 /* ───────── MOUNTAIN RANGE (3 vertical ridgelines seeded by the anchor date's HMAC) ───────── */
 function mulberry32(seed) {
@@ -2285,7 +2108,7 @@ function drawMountains(st, ctx, w, h, now, dark) {
                             <span id="ctitle-${col.id}" class="text-[9px] font-semibold uppercase tracking-wider truncate max-w-full ${A ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}">${col.short}</span>
                             <span id="cbadge-${col.id}" class="font-mono text-[10px] font-semibold px-1 py-0.5 rounded border truncate max-w-full transition-all duration-150 ${A ? 'bg-amber-50/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/70' : 'bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60'}">--</span>
                         </div>
-                        <div id="cwrap-${col.id}" tabindex="0" role="img" aria-label="${col.label} HMAC-SHA-256 ${A ? 'mountain range' : 'rain'}"
+                        <div id="cwrap-${col.id}" tabindex="0" role="img" aria-label="${col.label} HMAC-SHA-256 ${A ? 'mountain range' : 'braille morse dot-dash rows'}"
                              class="flex-1 min-h-[360px] relative focus:outline-none ${A ? 'cursor-pointer' : 'cursor-crosshair'}">
                             <canvas id="ccanvas-${col.id}" class="absolute inset-0 w-full h-full block"></canvas>
                             ${A ? '<div id="anchor-empty-overlay" class="absolute inset-0 flex items-center justify-center p-2 text-center pointer-events-none"><span class="px-2 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/70 text-[10px] font-medium leading-tight">Tap to set<br>a date</span></div>' : ''}
@@ -2338,7 +2161,7 @@ function drawMountains(st, ctx, w, h, now, dark) {
                     if (!force && st.lastInput === input) return;
                     await sign(st, input);
                     st.dom.badge.textContent = col.val(p);
-                    st.tip = { title:`${col.label} • HMAC-SHA-256`, kind:'Rain • 256b', input:`${input}  (${col.spec})`, hex:st.hex };
+                    st.tip = { title:`${col.label} • HMAC-SHA-256`, kind:'Dot-Dash • 256b', input:`${input}  (${col.spec})`, hex:st.hex };
                 }));
             }
             async function updateAnchor(force = false) {
