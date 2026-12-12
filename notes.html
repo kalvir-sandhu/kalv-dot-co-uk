@@ -92,6 +92,13 @@
                     <span id="filed-total-badge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-mono">0</span>
                 </button>
 
+                <button id="btn-clock-toggle" type="button" aria-pressed="true" aria-label="Hide clock" title="Hide clock"
+                    class="inline-flex items-center justify-center p-1.5 sm:p-2 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        <path id="clock-hide-slash" class="hidden" stroke-linecap="round" d="M4 20L20 4"/>
+                    </svg>
+                </button>
                 <button id="btn-anchor-date" type="button" title="Set Anchor Date" aria-label="Set Anchor Date"
                     class="relative inline-flex items-center justify-center p-1.5 sm:p-2 text-amber-600 dark:text-amber-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40 active:scale-[0.98] transition-all shadow-xs cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -2100,7 +2107,7 @@
          * (hmacCryptoKey is derived from the one AES-GCM JWK), so one backup restores both.
          */
         const clock = (function () {
-            const K_ANCHOR = 'vaultpad_anchor_date_v1', K_TZ = 'vaultpad_clock_tz_v1';
+            const K_ANCHOR = 'vaultpad_anchor_date_v1', K_TZ = 'vaultpad_clock_tz_v1', K_VIS = 'vaultpad_clock_visible_v1';
             const MORPH_MS = 380, RAIN_LANES = 8, DROPS_PER_LANE = 4, RIDGE_SAMPLES = 129;
             const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
             const COLS = [
@@ -2303,7 +2310,7 @@ function drawMountains(st, ctx, w, h, now, dark) {
                 st.isAnchor ? drawMountains(st, ctx, w, h, now, dark) : drawRain(st, ctx, w, h, now, dark);
             }
             function loop(now) {
-                if (!workspace8sView.classList.contains('hidden')) COLS.forEach(c => drawColumn(c.id, now));
+                if (!workspace8sView.classList.contains('hidden') && !clockCard.classList.contains('hidden')) COLS.forEach(c => drawColumn(c.id, now));
                 requestAnimationFrame(loop);
             }
             const redraw = () => COLS.forEach(c => drawColumn(c.id));
@@ -2376,6 +2383,7 @@ function drawMountains(st, ctx, w, h, now, dark) {
                     await updateTemporal(true); showToast(`Clock source: ${useUtc ? 'UTC' : 'Local Time'}.`, 'info');
                 });
                 anchorBtn.addEventListener('click', openModal);
+                $('btn-clock-toggle').addEventListener('click', () => setVisible(clockCard.classList.contains('hidden')));
                 $('btn-close-anchor-modal').addEventListener('click', closeModal);
                 $('btn-cancel-anchor').addEventListener('click', closeModal);
                 $('btn-clear-anchor').addEventListener('click', async () => { saveAnchor(null); await updateAnchor(true); closeModal(); showToast('Cleared anchor date.', 'info'); });
@@ -2392,10 +2400,23 @@ function drawMountains(st, ctx, w, h, now, dark) {
                 if (window.matchMedia) { const q = window.matchMedia('(prefers-color-scheme: dark)'); if (q.addEventListener) q.addEventListener('change', redraw); }
             }
 
+            // Show / hide the clock panel; the editor widens to fill the space when it's hidden
+            function setVisible(visible) {
+                const b = $('btn-clock-toggle');
+                clockCard.classList.toggle('hidden', !visible);
+                $('clock-hide-slash').classList.toggle('hidden', visible);
+                b.setAttribute('aria-pressed', String(visible));
+                b.title = b.ariaLabel = visible ? 'Hide clock' : 'Show clock';
+                b.classList.toggle('text-indigo-600', visible); b.classList.toggle('dark:text-indigo-400', visible);
+                b.classList.toggle('text-slate-500', !visible); b.classList.toggle('dark:text-slate-400', !visible);
+                hideTip();
+                localStorage.setItem(K_VIS, visible ? 'visible' : 'hidden');
+            }
+
             async function init() {
                 useUtc = localStorage.getItem(K_TZ) === 'utc'; tzBtn.textContent = useUtc ? 'UTC' : 'LOCAL';
                 anchor = loadAnchor();
-                buildColumns(); bind();
+                buildColumns(); bind(); setVisible(localStorage.getItem(K_VIS) !== 'hidden');
                 await refresh();
                 requestAnimationFrame(loop);
                 setInterval(() => updateTemporal(false), 1000);   // signatures only change on the hour
