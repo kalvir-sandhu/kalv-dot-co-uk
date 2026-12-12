@@ -201,7 +201,7 @@
             <div class="flex-1 flex flex-col lg:flex-row gap-4 items-stretch">
             <!-- Transparent / Glassmorphic Writing Surface Card -->
             <div id="writing-surface-card" class="flex-1 min-w-0 flex flex-col bg-white/60 dark:bg-slate-900/55 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800/80 overflow-visible transition-all focus-within:ring-2 focus-within:ring-indigo-500/35 focus-within:border-indigo-500/50">
-                <!-- Editor & Vertical HMAC Rain-Dot Signature Strip Wrapper -->
+                <!-- Editor & Vertical HMAC Line Signature Strip Wrapper -->
                 <div id="editor-frame" class="flex-1 flex flex-row items-stretch min-h-[55vh] relative bg-transparent">
                     <textarea
                         id="editor-textarea"
@@ -210,18 +210,18 @@
                         class="flex-1 w-full min-h-[55vh] p-5 sm:p-8 bg-transparent rounded-tl-2xl resize-none border-0 focus:outline-none text-base sm:text-[17px] leading-relaxed text-slate-900 dark:text-slate-50 placeholder:text-slate-500/80 dark:placeholder:text-slate-400/70 font-sans"
                     ></textarea>
 
-                    <!-- Vertical HMAC-SHA-256 Braille / Morse Dot-Dash Visualization Strip -->
+                    <!-- Vertical HMAC-SHA-256 Static Zig-Zag Line Visualization Strip -->
                     <div id="hmac-strip-container"
-                         title="Live HMAC-SHA-256 Signature (Deterministic braille / morse dot-dash rows)"
+                         title="Live HMAC-SHA-256 Signature (Deterministic 16-block zig-zag line)"
                          class="w-[62px] shrink-0 rounded-tr-2xl border-l border-slate-200/50 dark:border-slate-700/50 bg-transparent relative select-none group cursor-crosshair">
-                        <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 Braille and Morse Dot-Dash Visualization" class="absolute inset-0 w-full h-full block rounded-tr-2xl"></canvas>
+                        <canvas id="hmac-canvas" aria-label="HMAC-SHA-256 Zig-Zag Line Visualization" class="absolute inset-0 w-full h-full block rounded-tr-2xl"></canvas>
 
                         <!-- Hover Tooltip displaying full HMAC-SHA-256 hex digest -->
                         <div id="hmac-tooltip"
                              class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-[70px] top-3 z-30 w-60 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
                             <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider text-indigo-400 mb-1">
                                 <span>HMAC-SHA-256</span>
-                                <span>Dot-Dash • 256b</span>
+                                <span>Line • 256b</span>
                             </div>
                             <div id="hmac-hex-preview" class="break-all text-slate-200 select-all">Computing...</div>
                         </div>
@@ -258,7 +258,7 @@
                 </div>
                 <div id="clock-columns" class="flex-1 min-h-[55vh] grid divide-x divide-slate-200/40 dark:divide-slate-700/40" style="grid-template-columns: repeat(4, minmax(0,1fr)) minmax(0,1.9fr)"></div>
                 <div id="clock-meta-bar" class="px-4 py-3 bg-slate-50/45 dark:bg-slate-950/35 border-t border-slate-200/50 dark:border-slate-800/60 rounded-b-2xl text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate">
-                    <span id="clock-anchor-summary">Set an anchor date to grow its mountain range</span>
+                    <span id="clock-anchor-summary">Set an anchor date to draw its signature line</span>
                 </div>
                 <div id="clock-tooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute left-2 right-2 top-14 lg:left-auto lg:right-full lg:mr-3 lg:w-64 lg:top-3 z-30 p-3 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-slate-100 shadow-xl border border-slate-700/80 text-[11px] font-mono leading-snug backdrop-blur-md">
                     <div class="flex items-center justify-between text-[10px] font-sans font-semibold uppercase tracking-wider text-indigo-400 mb-1.5"><span id="clock-tt-title"></span><span id="clock-tt-kind"></span></div>
@@ -425,7 +425,7 @@
     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
       <div>
         <h3 class="text-sm sm:text-base font-semibold">Set Anchor Date</h3>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">Your date grows its own mountain range</p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Your date draws its own signature line</p>
       </div>
       <button id="btn-close-anchor-modal" type="button" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">✕</button>
     </div>
@@ -484,12 +484,10 @@
             const STORAGE_GLASS_MODE = 'vaultpad_glass_mode_v1';
 
             /**
-             * Braille / Morse HMAC-SHA-256 Visualization: 32 rows (one per digest byte) x 8 positions (one per bit).
-             * A set bit is a raised dot; neighbouring raised bits fuse into a dash, so dots and dashes share a row.
+             * HMAC-SHA-256 line visualization: the 32-byte digest is read as 16 two-byte blocks;
+             * each block (0-65535, normalised to 0-1) sets the x position of one vertex of a single top-to-bottom line.
              */
-            const HMAC_ROWS = 32;
-            const HMAC_COLS = 8;
-            const HMAC_MORPH_MS = 380;
+            const HMAC_BLOCKS = 16;
 
             /**
              * Glass Transparency Presets for the Text Editor Panel
@@ -527,10 +525,7 @@
             let cryptoKey = null;          // Imported CryptoKey (AES-GCM 256-bit)
             let hmacCryptoKey = null;      // Deterministically derived CryptoKey (HMAC-SHA-256)
             let exportedKeyJwk = null;     // Raw JWK object stored in localStorage
-            let prevHmacBytes = new Uint8Array(32);    // Previous 256-bit HMAC digest for smooth morphing
             let currentHmacBytes = new Uint8Array(32); // Latest 256-bit (32-byte) HMAC digest
-            let hmacMorphStartTime = 0;    // Morph transition timestamp
-            let rainRafId = null;          // Continuous 60fps animation frame ID
             let currentPage = 1;           // 1 through 8
             let saveTimeout = null;        // Debounce timer for auto-encryption
             let isMono = false;            // Font toggle state
@@ -820,7 +815,7 @@
 
             /**
              * Compute HMAC-SHA-256 of the full text (combined with page index domain tag)
-             * and trigger smooth morphing of the downward-waving rain dots.
+             * and redraw the static zig-zag signature line.
              */
             async function updateHmacVisualization(text) {
                 if (!hmacCryptoKey) return;
@@ -834,85 +829,66 @@
                     const pureTextBuffer = await window.crypto.subtle.sign('HMAC', hmacCryptoKey, encoder.encode(text || ''));
                     const pureBytes = new Uint8Array(pureTextBuffer);
 
-                    prevHmacBytes = new Uint8Array(currentHmacBytes);
                     currentHmacBytes = new Uint8Array(signatureBuffer);
-                    hmacMorphStartTime = performance.now();
 
                     const hex = bytesToHex(pureBytes);
                     if (hmacHexPreviewEl) hmacHexPreviewEl.textContent = hex;
                     if (hmacShortBadgeEl) hmacShortBadgeEl.textContent = hex.slice(0, 8) + '…' + hex.slice(-4);
 
-                    drawHmacGlyphMatrix(hmacMorphStartTime);
+                    drawHmacLineMatrix();
                 } catch (err) {
                     console.error('HMAC computation failed:', err);
                 }
             }
 
             /**
-             * Shared Braille/Morse HMAC renderer (used by the notes strip and the clock columns).
-             * Each digest byte is one row of 8 braille-style positions (grouped in pairs, like a braille cell).
-             * Faint ghost dots mark every position; raised bits glow. A lone raised bit is a dot,
-             * adjacent raised bits fuse into a dash, so Morse-style dots and dashes always share the same row.
-             * A soft scanner band sweeps down the column, and rows re-flip (staggered) whenever the digest changes.
+             * Shared static HMAC line renderer (notes strip, clock columns and anchor).
+             * One continuous line runs from the top edge to the bottom edge. The 32-byte digest is split into
+             * 16 two-byte blocks; each block (0-65535 -> 0-1) sets the x position of one vertex, so the line
+             * swings left and right 16 times. Any change to the text / date / time yields a different line.
              */
-            function drawHmacGlyphs(ctx, w, h, now, dark, bytes, prevBytes, morphStart) {
-                const ROWS = HMAC_ROWS, COLS = HMAC_COLS, padY = 12;
-                const usableH = Math.max(180, h - padY * 2), rowH = usableH / ROWS;
-                const pitch = (w - 12) / (COLS - 1 + 0.6 * (COLS / 2 - 1));
-                const r = Math.max(1.1, Math.min(2.2, pitch * 0.3));
-                const xAt = i => 6 + (i + 0.6 * Math.floor(i / 2)) * pitch;
-                const pal = dark ? ['129,140,248', '96,165,250', '167,139,250', '96,165,250']
-                                 : ['79,70,229', '37,99,235', '109,40,217', '37,99,235'];
-                const band = rowH * 3.5;
-                const scanY = padY + ((now / 5200) % 1) * (usableH + band * 2) - band;
-                ctx.lineCap = 'round';
-
-                for (let row = 0; row < ROWS; row++) {
-                    const y = padY + (row + 0.5) * rowH;
-                    const tRow = morphStart > 0 ? easeOutCubic(Math.max(0, Math.min(1, (now - morphStart - row * 9) / 300))) : 1;
-                    const dy = (y - scanY) / band, glow = Math.exp(-dy * dy * 2);
-                    const cur = bytes[row] || 0, prv = prevBytes[row] || 0;
-                    const rs = [];
-                    for (let i = 0; i < COLS; i++) {
-                        const cb = (cur >> (7 - i)) & 1, pb = (prv >> (7 - i)) & 1;
-                        rs.push(pb + (cb - pb) * tRow);
-                    }
-
-                    if (row % 8 === 0) {                                   // 64-bit group tick
-                        ctx.fillStyle = dark ? 'rgba(148,163,184,0.28)' : 'rgba(100,116,139,0.3)';
-                        ctx.fillRect(1.5, y - 0.5, 3, 1);
-                    }
-                    for (let i = 0; i < COLS; i++) {                       // braille ghost grid (unraised positions)
-                        if (rs[i] >= 0.98) continue;
-                        ctx.beginPath(); ctx.arc(xAt(i), y, r * 0.5, 0, 6.2832);
-                        ctx.fillStyle = `rgba(${pal[i >> 1]},${((0.1 + 0.14 * glow) * (1 - rs[i])).toFixed(3)})`;
-                        ctx.fill();
-                    }
-                    const paint = (scale, alphaMul) => {
-                        for (let i = 0; i < COLS - 1; i++) {               // dashes: fused neighbours
-                            const sgm = Math.min(rs[i], rs[i + 1]);
-                            if (sgm < 0.02) continue;
-                            ctx.strokeStyle = `rgba(${pal[i >> 1]},${((0.58 + 0.42 * glow) * alphaMul * sgm).toFixed(3)})`;
-                            ctx.lineWidth = 2 * r * scale * sgm;
-                            ctx.beginPath(); ctx.moveTo(xAt(i), y); ctx.lineTo(xAt(i + 1), y); ctx.stroke();
-                        }
-                        for (let i = 0; i < COLS; i++) {                   // dots
-                            if (rs[i] < 0.02) continue;
-                            const tw = 0.93 + 0.07 * Math.sin(now * 0.003 + row * 1.3 + i);
-                            ctx.beginPath(); ctx.arc(xAt(i), y, r * scale * (0.45 + 0.55 * rs[i]), 0, 6.2832);
-                            ctx.fillStyle = `rgba(${pal[i >> 1]},${((0.58 + 0.42 * glow) * alphaMul * tw * rs[i]).toFixed(3)})`;
-                            ctx.fill();
-                        }
-                    };
-                    if (glow > 0.12) paint(2.3, 0.16 * glow);              // scanner halo
-                    paint(1, 1);
+            function drawHmacLine(ctx, w, h, dark, bytes, accent) {
+                if (!bytes || !bytes.some(Boolean)) return;
+                const N = HMAC_BLOCKS, padX = 7, padY = 10, usableW = Math.max(10, w - padX * 2), usableH = h - padY * 2;
+                const pts = [];
+                for (let k = 0; k < N; k++) {
+                    const v = ((bytes[2 * k] << 8) | bytes[2 * k + 1]) / 65535;
+                    pts.push({ x: padX + v * usableW, y: padY + (k / (N - 1)) * usableH });
                 }
+                const pal = accent === 'amber'
+                    ? (dark ? ['251,191,36', '245,158,11', '253,224,71'] : ['217,119,6', '180,83,9', '234,88,12'])
+                    : (dark ? ['129,140,248', '167,139,250', '96,165,250'] : ['79,70,229', '109,40,217', '37,99,235']);
+
+                // quiet guides: dashed centre line + a tick at the left/right edge for each block row
+                ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+                ctx.strokeStyle = dark ? 'rgba(148,163,184,0.10)' : 'rgba(100,116,139,0.12)';
+                ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = dark ? 'rgba(148,163,184,0.25)' : 'rgba(100,116,139,0.28)';
+                pts.forEach(p => { ctx.fillRect(0, p.y - 0.5, 3, 1); ctx.fillRect(w - 3, p.y - 0.5, 3, 1); });
+
+                const trace = () => {
+                    ctx.beginPath(); ctx.moveTo(pts[0].x, 0);
+                    pts.forEach(p => ctx.lineTo(p.x, p.y));
+                    ctx.lineTo(pts[N - 1].x, h);
+                };
+                const g = ctx.createLinearGradient(0, 0, 0, h);
+                g.addColorStop(0, `rgb(${pal[0]})`); g.addColorStop(0.5, `rgb(${pal[1]})`); g.addColorStop(1, `rgb(${pal[2]})`);
+                ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = g;
+                trace(); ctx.globalAlpha = 0.18; ctx.lineWidth = 6; ctx.stroke();      // soft glow
+                trace(); ctx.globalAlpha = 0.95; ctx.lineWidth = 1.7; ctx.stroke();    // crisp line
+                ctx.globalAlpha = 1;
+                pts.forEach((p, k) => {                                                // one node per hash block
+                    const c = pal[k < N / 3 ? 0 : k < (2 * N) / 3 ? 1 : 2];
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, 0, 6.2832); ctx.fillStyle = `rgba(${c},0.22)`; ctx.fill();
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 1.9, 0, 6.2832); ctx.fillStyle = `rgb(${c})`; ctx.fill();
+                });
             }
 
             /**
-             * Draw the notes HMAC strip (current page digest) as Braille/Morse dot-dash rows.
+             * Draw the notes HMAC strip (current page digest) as the static zig-zag line.
              */
-            function drawHmacGlyphMatrix(nowMs = performance.now()) {
+            function drawHmacLineMatrix() {
                 if (!hmacCanvas) return;
                 const containerEl = hmacStripContainer || editorFrameEl || hmacCanvas.parentElement;
                 const width = Math.max(54, Math.round((containerEl && containerEl.clientWidth) || 62));
@@ -927,23 +903,15 @@
                 ctx.scale(dpr, dpr);
                 ctx.clearRect(0, 0, width, height);
                 const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                drawHmacGlyphs(ctx, width, height, nowMs, isDark, currentHmacBytes, prevHmacBytes, hmacMorphStartTime);
+                drawHmacLine(ctx, width, height, isDark, currentHmacBytes, 'indigo');
             }
 
             /**
-             * Continuous 60fps Braille/Morse Animation Loop for the HMAC Column
+             * Static rendering: redraw only when the strip's size changes (resize, view switch, layout change).
              */
-            function startRainAnimationLoop() {
-                if (rainRafId !== null) return;
-
-                function frame(nowMs) {
-                    if (workspace8sView && !workspace8sView.classList.contains('hidden')) {
-                        drawHmacGlyphMatrix(nowMs);
-                    }
-                    rainRafId = requestAnimationFrame(frame);
-                }
-
-                rainRafId = requestAnimationFrame(frame);
+            function observeHmacStrip() {
+                if (typeof ResizeObserver === 'undefined' || !hmacStripContainer) return;
+                new ResizeObserver(() => drawHmacLineMatrix()).observe(hmacStripContainer);
             }
 
             /**
@@ -1532,7 +1500,7 @@
                 workspace8sView.classList.remove('hidden');
                 renderPaginationDots();
                 updateCompactLeftVisibility();
-                requestAnimationFrame(() => drawHmacGlyphMatrix(performance.now()));
+                requestAnimationFrame(() => drawHmacLineMatrix());
             }
 
             function openFiledArchiveView() {
@@ -1875,7 +1843,7 @@
                     await compactPagesLeft(false);
                 });
 
-                // Live Typing -> Debounced Encryption + Instant HMAC Rain-Dot Synthesis
+                // Live Typing -> Debounced Encryption + Instant HMAC Line Synthesis
                 textareaEl.addEventListener('input', () => {
                     const currentText = textareaEl.value;
                     updateCounts(currentText);
@@ -1973,15 +1941,15 @@
                     }
                 });
 
-                // Redraw HMAC rain dots on resize or dark/light theme change
+                // Redraw HMAC line on resize or dark/light theme change
                 window.addEventListener('resize', () => {
-                    requestAnimationFrame(() => drawHmacGlyphMatrix(performance.now()));
+                    requestAnimationFrame(() => drawHmacLineMatrix());
                 });
 
                 if (window.matchMedia) {
                     const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
                     if (colorSchemeQuery.addEventListener) {
-                        colorSchemeQuery.addEventListener('change', () => drawHmacGlyphMatrix(performance.now()));
+                        colorSchemeQuery.addEventListener('change', () => drawHmacLineMatrix());
                     }
                 }
             }
@@ -1993,7 +1961,6 @@
          */
         const clock = (function () {
             const K_ANCHOR = 'vaultpad_anchor_date_v1', K_TZ = 'vaultpad_clock_tz_v1', K_VIS = 'vaultpad_clock_visible_v1';
-            const MORPH_MS = 380, RIDGE_SAMPLES = 129;
             const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
             const COLS = [
                 { id:'year',  label:'Year',  short:'YR', spec:'YYYY',          val:t=>t.year,  inp:t=>`${t.year}` },
@@ -2006,7 +1973,6 @@
             const S = {};
             const $ = id => document.getElementById(id);
             const pad2 = n => String(n).padStart(2, '0'), pad4 = n => String(n).padStart(4, '0');
-            const ease = easeOutCubic;
             const isDarkMode = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             const grid = $('clock-columns'), readout = $('clock-readout'), tzBtn = $('btn-tz-toggle'), tip = $('clock-tooltip'),
                   summary = $('clock-anchor-summary'), anchorDot = $('anchor-set-dot'), anchorBtn = $('btn-anchor-date');
@@ -2019,7 +1985,7 @@
                 const t = new Date(Date.UTC(2000, m - 1, d)); t.setUTCFullYear(y);
                 return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
             }
-            // Anchor is a calendar date → timezone-independent, so its mountain never changes with LOCAL/UTC
+            // Anchor is a calendar date → timezone-independent, so its line never changes with LOCAL/UTC
             const anchorInput = a => a ? `${pad4(a.year)}-${pad2(a.month)}-${pad2(a.day)}T00:00:00` : '';
             const anchorShort = a => a ? `${pad2(a.day)}/${pad2(a.month)}/${pad4(a.year)}` : 'Not Set';
             function loadAnchor() {
@@ -2030,64 +1996,6 @@
                 return null;
             }
             function saveAnchor(a) { anchor = a; a ? localStorage.setItem(K_ANCHOR, JSON.stringify(a)) : localStorage.removeItem(K_ANCHOR); }
-
-            /* ───────── HMAC GLYPH ROWS (shared Braille/Morse renderer) ───────── */
-function drawRain(st, ctx, w, h, now, dark) { drawHmacGlyphs(ctx, w, h, now, dark, st.bytes, st.prevBytes, st.morphStart); }
-
-/* ───────── MOUNTAIN RANGE (3 vertical ridgelines seeded by the anchor date's HMAC) ───────── */
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-/* Bytes [10L..10L+9] give 7 anchor summits + roughness; midpoint displacement (seeded from the same bytes) adds the jagged detail. */
-function buildRidge(bytes, L) {
-  const s = L * 10;
-  const rnd = mulberry32((((bytes[s] << 24) | (bytes[s+1] << 16) | (bytes[s+2] << 8) | bytes[s+3]) ^ (((bytes[30] << 8) | bytes[31]) * (L + 1))) >>> 0);
-  let h = [0]; for (let i = 1; i <= 7; i++) h.push(0.18 + 0.82 * bytes[s + i] / 255); h.push(0);
-  const rough = 0.42 + 0.26 * bytes[s + 9] / 255; let disp = 0.28;
-  for (let lv = 0; lv < 4; lv++) {
-    const n = [];
-    for (let i = 0; i < h.length - 1; i++) { n.push(h[i]); n.push(Math.max(0, (h[i] + h[i+1]) / 2 + (rnd() - 0.5) * 2 * disp)); }
-    n.push(h[h.length - 1]); h = n; disp *= rough;
-  }
-  const mx = Math.max(...h) || 1;
-  return h.map(v => Math.pow(v / mx, 1.15));              // 129 samples, 0 = ground line, 1 = tallest summit
-}
-const buildRidges = bytes => [0, 1, 2].map(L => buildRidge(bytes, L));
-
-function drawMountains(st, ctx, w, h, now, dark) {
-  const padY = 14, usableH = Math.max(180, h - padY * 2), amp = w * 0.30, bases = [0.10, 0.38, 0.66].map(r => w * r);
-  const rgb = dark ? ['253,224,71','251,191,36','245,158,11'] : ['234,88,12','217,119,6','180,83,9'];
-  bases.forEach(bx => { ctx.beginPath(); ctx.moveTo(bx, padY); ctx.lineTo(bx, padY + usableH); ctx.lineWidth = 0.75; ctx.strokeStyle = dark ? 'rgba(245,158,11,0.14)' : 'rgba(217,119,6,0.14)'; ctx.stroke(); });
-  if (!anchor || !st.ridges) return;
-  const m = ease(Math.max(0, Math.min(1, (st.morphStart > 0 ? now - st.morphStart : MORPH_MS) / MORPH_MS)));
-  st.ridges.forEach((cur, L) => {
-    const prev = st.prevRidges ? st.prevRidges[L] : null, base = bases[L], c = rgb[L];
-    const hs = cur.map((v, i) => prev && m < 1 ? prev[i] + (v - prev[i]) * m : v);
-    const pts = hs.map((v, i) => ({ x: Math.min(w - 4, base + v * amp), y: padY + (i / (RIDGE_SAMPLES - 1)) * usableH, v }));
-    // translucent mass between ground line and ridgeline
-    const g = ctx.createLinearGradient(base, 0, base + amp, 0);
-    g.addColorStop(0, `rgba(${c},0.02)`); g.addColorStop(1, `rgba(${c},${dark ? 0.2 : 0.16})`);
-    ctx.beginPath(); ctx.moveTo(base, padY); pts.forEach(p => ctx.lineTo(p.x, p.y)); ctx.lineTo(base, padY + usableH); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
-    // ridgeline: glow + crisp stroke
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-    ctx.strokeStyle = `rgba(${c},${dark ? 0.22 : 0.16})`; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = 1.6; ctx.stroke();
-    // snow-capped summits (two tallest local maxima)
-    const peaks = [];
-    for (let i = 5; i < pts.length - 5; i++) {
-      let ok = pts[i].v > 0.6; for (let j = -5; j <= 5 && ok; j++) if (pts[i + j].v > pts[i].v) ok = false;
-      if (ok) peaks.push(pts[i]);
-    }
-    peaks.sort((a, b) => b.v - a.v).slice(0, 2).forEach((p, k) => {
-      const tw = 0.65 + 0.35 * Math.sin(now * 0.002 + L * 2 + k * 1.7);
-      ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, 6.2832); ctx.fillStyle = `rgba(${c},${0.22 * tw})`; ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 6.2832); ctx.fillStyle = dark ? `rgba(255,255,255,${0.9 * tw})` : `rgba(${c},${tw})`; ctx.fill();
-    });
-  });
-}
-
 
             function showTip(id) {
                 const t = S[id] && S[id].tip; if (!t) return;
@@ -2108,42 +2016,38 @@ function drawMountains(st, ctx, w, h, now, dark) {
                             <span id="ctitle-${col.id}" class="text-[9px] font-semibold uppercase tracking-wider truncate max-w-full ${A ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}">${col.short}</span>
                             <span id="cbadge-${col.id}" class="font-mono text-[10px] font-semibold px-1 py-0.5 rounded border truncate max-w-full transition-all duration-150 ${A ? 'bg-amber-50/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/70' : 'bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60'}">--</span>
                         </div>
-                        <div id="cwrap-${col.id}" tabindex="0" role="img" aria-label="${col.label} HMAC-SHA-256 ${A ? 'mountain range' : 'braille morse dot-dash rows'}"
+                        <div id="cwrap-${col.id}" tabindex="0" role="img" aria-label="${col.label} HMAC-SHA-256 ${A ? 'date signature line' : 'signature line'}"
                              class="flex-1 min-h-[360px] relative focus:outline-none ${A ? 'cursor-pointer' : 'cursor-crosshair'}">
                             <canvas id="ccanvas-${col.id}" class="absolute inset-0 w-full h-full block"></canvas>
                             ${A ? '<div id="anchor-empty-overlay" class="absolute inset-0 flex items-center justify-center p-2 text-center pointer-events-none"><span class="px-2 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700/70 text-[10px] font-medium leading-tight">Tap to set<br>a date</span></div>' : ''}
                         </div>`;
                     grid.appendChild(el);
                     const wrap = $(`cwrap-${col.id}`);
-                    S[col.id] = { id:col.id, idx:i, isAnchor:A, lastInput:null, prevBytes:new Uint8Array(32), bytes:new Uint8Array(32), morphStart:0, hex:'', ridges:null, prevRidges:null, tip:null,
+                    S[col.id] = { id:col.id, idx:i, isAnchor:A, lastInput:null, bytes:new Uint8Array(32), hex:'', tip:null,
                                   dom:{ title:$(`ctitle-${col.id}`), badge:$(`cbadge-${col.id}`), wrap, canvas:$(`ccanvas-${col.id}`) } };
+                    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawColumn(col.id)).observe(wrap);
                     ['mouseenter', 'focus'].forEach(ev => wrap.addEventListener(ev, () => showTip(col.id)));
                     ['mouseleave', 'blur'].forEach(ev => wrap.addEventListener(ev, hideTip));
                 });
                 S.anchor.dom.wrap.addEventListener('click', openModal);
             }
 
-            function drawColumn(id, now = performance.now()) {
+            function drawColumn(id) {
                 const st = S[id]; if (!st) return;
                 const cv = st.dom.canvas, w = Math.max(30, Math.round(st.dom.wrap.clientWidth || 64)), h = Math.max(240, Math.round(st.dom.wrap.clientHeight || 400)), dpr = window.devicePixelRatio || 1;
                 if (cv.width !== Math.round(w * dpr)) cv.width = Math.round(w * dpr);
                 if (cv.height !== Math.round(h * dpr)) cv.height = Math.round(h * dpr);
                 const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
                 const dark = isDarkMode();
-                st.isAnchor ? drawMountains(st, ctx, w, h, now, dark) : drawRain(st, ctx, w, h, now, dark);
-            }
-            function loop(now) {
-                if (!workspace8sView.classList.contains('hidden') && !clockCard.classList.contains('hidden')) COLS.forEach(c => drawColumn(c.id, now));
-                requestAnimationFrame(loop);
+                if (st.hex) drawHmacLine(ctx, w, h, dark, st.bytes, st.isAnchor ? 'amber' : 'indigo');
             }
             const redraw = () => COLS.forEach(c => drawColumn(c.id));
 
             async function sign(st, input) {
-                st.prevBytes = st.lastInput !== null ? new Uint8Array(st.bytes) : new Uint8Array(32);
                 st.lastInput = input;
                 // 'chrono:' domain tag keeps clock digests distinct from note-text digests under the shared key
                 st.bytes = new Uint8Array(await window.crypto.subtle.sign('HMAC', hmacCryptoKey, new TextEncoder().encode('chrono:' + input)));
-                st.hex = bytesToHex(st.bytes); st.morphStart = performance.now();
+                st.hex = bytesToHex(st.bytes);
             }
             function getParts(d) {
                 const u = useUtc;
@@ -2161,7 +2065,8 @@ function drawMountains(st, ctx, w, h, now, dark) {
                     if (!force && st.lastInput === input) return;
                     await sign(st, input);
                     st.dom.badge.textContent = col.val(p);
-                    st.tip = { title:`${col.label} • HMAC-SHA-256`, kind:'Dot-Dash • 256b', input:`${input}  (${col.spec})`, hex:st.hex };
+                    st.tip = { title:`${col.label} • HMAC-SHA-256`, kind:'Line • 256b', input:`${input}  (${col.spec})`, hex:st.hex };
+                    drawColumn(col.id);
                 }));
             }
             async function updateAnchor(force = false) {
@@ -2169,23 +2074,22 @@ function drawMountains(st, ctx, w, h, now, dark) {
                 anchorDot.classList.toggle('hidden', !anchor);
                 anchorBtn.title = anchor ? `${anchor.label}: ${anchorShort(anchor)} — click to change` : 'Set Anchor Date';
                 if (!anchor) {
-                    st.lastInput = null; st.ridges = st.prevRidges = null; st.hex = ''; st.tip = null;
+                    st.lastInput = null; st.hex = ''; st.tip = null; drawColumn('anchor');
                     d.title.textContent = 'ANC'; d.badge.textContent = '--';
-                    summary.textContent = 'Set an anchor date to grow its mountain range';
+                    summary.textContent = 'Set an anchor date to draw its signature line';
                     if (overlay) overlay.classList.remove('hidden');
                     return;
                 }
                 if (overlay) overlay.classList.add('hidden');
                 const input = anchorInput(anchor);
                 if (hmacCryptoKey && (force || st.lastInput !== input)) {
-                    const prev = st.ridges;
                     await sign(st, input);
-                    st.prevRidges = prev; st.ridges = buildRidges(st.bytes);
                 }
                 d.title.textContent = anchor.label;
                 d.badge.textContent = `${pad2(anchor.day)}/${pad2(anchor.month)}/${String(anchor.year).slice(-2)}`;
                 summary.textContent = `${anchor.label} • ${anchorShort(anchor)} • ${st.hex.slice(0, 8)}…`;
-                st.tip = { title:`${anchor.label} • HMAC-SHA-256`, kind:'3 Ridges • 256b', input:`${input}  (${COLS[4].spec})`, hex:st.hex };
+                st.tip = { title:`${anchor.label} • HMAC-SHA-256`, kind:'Line • 256b', input:`${input}  (${COLS[4].spec})`, hex:st.hex };
+                drawColumn('anchor');
             }
             async function refresh() { await updateAnchor(true); await updateTemporal(true); }
 
@@ -2241,7 +2145,6 @@ function drawMountains(st, ctx, w, h, now, dark) {
                 anchor = loadAnchor();
                 buildColumns(); bind(); setVisible(localStorage.getItem(K_VIS) !== 'hidden');
                 await refresh();
-                requestAnimationFrame(loop);
                 setInterval(() => updateTemporal(false), 1000);   // signatures only change on the hour
             }
             async function restore(a) {                           // called after a backup import swaps the private key
@@ -2687,7 +2590,7 @@ function drawMountains(st, ctx, w, h, now, dark) {
                 await initCryptoKey();
                 await loadEncryptedFiledVault();
                 await switchPage(currentPage);
-                startRainAnimationLoop();
+                observeHmacStrip();
                 await clock.init();
             };
         })();
